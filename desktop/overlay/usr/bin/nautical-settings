@@ -1,0 +1,992 @@
+#!/usr/bin/env python3
+"""Nautical's per-user GTK4 desktop settings."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+import threading
+from pathlib import Path
+
+LIB_DIR = Path("/usr/share/nautical/lib")
+if str(LIB_DIR) not in sys.path:
+    sys.path.insert(0, str(LIB_DIR))
+
+import settings_backend as backend  # noqa: E402
+from settings_style import stylesheet  # noqa: E402
+
+try:
+    import gi
+
+    gi.require_version("Gtk", "4.0")
+    gi.require_version("Gdk", "4.0")
+    from gi.repository import Gdk, Gio, GLib, Gtk, Pango
+except (ImportError, ValueError) as exc:
+    print(f"nautical-settings needs GTK4 and python-gobject. {exc}", file=sys.stderr)
+    raise SystemExit(1)
+
+
+PAGES = {
+    "appearance": ("Appearance", "color-select-symbolic"),
+    "privacy": ("Clipboard", "edit-paste-symbolic"),
+    "devices": ("Devices", "video-display-symbolic"),
+    "nautical": ("System tools", "applications-utilities-symbolic"),
+    "hotkeys": ("Shortcuts", "input-keyboard-symbolic"),
+}
+
+
+def column(spacing=0):
+    return Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=spacing)
+
+
+def row(spacing=10):
+    return Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=spacing)
+
+
+def text(value, style="", *, expand=False):
+    label = Gtk.Label(label=value, xalign=0, hexpand=expand)
+    label.set_wrap(True)
+    label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+    if style:
+        label.add_css_class(style)
+    return label
+
+
+def picture(name, style=""):
+    item = Gtk.Image.new_from_icon_name(name)
+    item.set_pixel_size(17)
+    item.set_valign(Gtk.Align.CENTER)
+    if style:
+        item.add_css_class(style)
+    return item
+
+
+def button(label, on_click, style=""):
+    item = Gtk.Button(label=label, valign=Gtk.Align.CENTER)
+    if style:
+        item.add_css_class(style)
+    item.connect("clicked", on_click)
+    return item
+
+
+def words(title, detail):
+    box = column(3)
+    box.set_hexpand(True)
+    box.append(text(title, "bold"))
+    box.append(text(detail, "muted"))
+    return box
+
+
+def card(heading):
+    box = column(11)
+    box.add_css_class("card")
+    box.append(text(heading, "heading"))
+    return box
+
+
+def add_row(group, item):
+    if group.get_first_child() != group.get_last_child():
+        group.append(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
+    group.append(item)
+
+
+def scroller(body):
+    area = Gtk.ScrolledWindow(vexpand=True)
+    area.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    area.set_child(body)
+    return area
+
+
+def page(title, description):
+    box = column(14)
+    box.set_margin_start(22)
+    box.set_margin_end(22)
+    box.set_margin_top(19)
+    box.set_margin_bottom(20)
+    top = column(5)
+    top.append(text(title, "title"))
+    top.append(text(description, "muted"))
+    box.append(top)
+    return scroller(box), box
+
+
+def control(group, title, detail, on_changed):
+    item = row(14)
+    item.append(words(title, detail))
+    switch = Gtk.Switch(valign=Gtk.Align.CENTER)
+    switch.update_property([Gtk.AccessibleProperty.LABEL], [title])
+    switch.connect("notify::active", on_changed)
+    item.append(switch)
+    add_row(group, item)
+    return switch
+
+
+def window_size(display):
+    monitors = display.get_monitors()
+    if monitors.get_n_items():
+        bounds = monitors.get_item(0).get_geometry()
+        return max(520, min(920, bounds.width - 32)), max(380, min(640, bounds.height - 72))
+    return 800, 530
+
+
+class NauticalSettingsWindow(Gtk.ApplicationWindow):
+    def __init__(self, app, initial_page=None):
+        super().__init__(application=app, title="Nautical Control Center")
+        self.set_default_size(*window_size(self.get_display()))
+        self.set_icon_name("nautical-settings")
+        self.add_css_class("nautical-settings")
+        self._css_provider = Gtk.CssProvider()
+        Gtk.StyleContext.add_provider_for_display(
+            self.get_display(), self._css_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
+        )
+        self._busy = False
+        self._syncing = True
+        self._message_id = 0
+        self._active_theme = backend.read_active_theme()
+        self._visual = backend.load_visual_settings()
+        self._schedule = backend.load_theme_schedule_settings()
+        self._clipboard = backend.load_clipboard_settings()
+        self._tools = {tool.key: tool for tool in backend.discover_tools()}
+        self._summary = backend.get_session_summary()
+        self._nav = {}
+        self._stack = Gtk.Stack(hexpand=True, vexpand=True, hhomogeneous=False, vhomogeneous=False)
+        self._stack.set_transition_duration(115)
+        self._build_ui()
+        self._sync()
+        self.go(initial_page or "appearance")
+        self._watch_theme()
+        keys = Gtk.EventControllerKey()
+        keys.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+        keys.connect("key-pressed", self._key)
+        self.add_controller(keys)
+
+    def _build_ui(self):
+        header = Gtk.HeaderBar()
+        header.set_decoration_layout(":minimize,maximize,close")
+        heading = Gtk.Label(label="Nautical Control Center")
+        heading.add_css_class("bold")
+        header.set_title_widget(heading)
+        self._busy_icon = Gtk.Spinner()
+        header.pack_end(self._busy_icon)
+        guide = self._tools["handbook"]
+        if guide.available:
+            help_button = button("Handbook", lambda _b: self._open(guide), "flat")
+            help_button.set_tooltip_text("Open the offline handbook   F1")
+            header.pack_start(help_button)
+        self.set_titlebar(header)
+
+        shell = row(0)
+        self.set_child(shell)
+        nav = column(4)
+        nav.add_css_class("sidebar")
+        nav_area = scroller(nav)
+        nav_area.set_min_content_width(183)
+        nav_area.set_hexpand(False)
+        shell.append(nav_area)
+        main = column()
+        main.set_hexpand(True)
+        self._message = text("", "notice")
+        self._message.set_visible(False)
+        main.append(self._stack)
+        main.append(self._message)
+        shell.append(main)
+        first = None
+        for key, (name, glyph) in PAGES.items():
+            if key == "appearance":
+                nav.append(text("DESKTOP", "section"))
+            if key == "nautical":
+                nav.append(text("NAUTICAL", "section"))
+            item = row()
+            item.append(picture(glyph))
+            item.append(Gtk.Label(label=name, xalign=0))
+            entry = Gtk.ToggleButton()
+            if first is None:
+                first = entry
+            else:
+                entry.set_group(first)
+            entry.set_child(item)
+            entry.connect("clicked", lambda _b, target=key: self.go(target))
+            self._nav[key] = entry
+            nav.append(entry)
+        spacer = column()
+        spacer.set_vexpand(True)
+        nav.append(spacer)
+        session = row(9)
+        session.add_css_class("session")
+        session.append(picture("computer-symbolic"))
+        session.append(words(self._summary["desktop"], self._summary["session_type"]))
+        nav.append(session)
+        self._stack.add_named(self._appearance(), "appearance")
+        self._stack.add_named(self._privacy(), "privacy")
+        self._stack.add_named(self._devices(), "devices")
+        self._stack.add_named(self._nautical(), "nautical")
+        self._stack.add_named(self._hotkeys(), "hotkeys")
+
+    def go(self, name):
+        if name not in PAGES:
+            return
+        if name != self._stack.get_visible_child_name():
+            self._message.set_visible(False)
+        self._nav[name].set_active(True)
+        self._stack.set_visible_child_name(name)
+        if name == "privacy":
+            self._check_privacy()
+        if name == "devices":
+            self._describe_displays()
+
+    def _key(self, _controller, key, _code, mods):
+        if key == Gdk.KEY_Escape:
+            if self._stack.get_visible_child_name() == "hotkeys" and self._search.get_text():
+                self._search.set_text("")
+            else:
+                self.close()
+            return True
+        if key == Gdk.KEY_f and mods & Gdk.ModifierType.CONTROL_MASK:
+            self.go("hotkeys")
+            self._search.grab_focus()
+            return True
+        if key == Gdk.KEY_F1:
+            self._open(self._tools["handbook"])
+            return True
+        return False
+
+    def _notice(self, value, error=False):
+        self._message_id += 1
+        number = self._message_id
+        self._message.set_text(value)
+        if error:
+            self._message.add_css_class("problem")
+        else:
+            self._message.remove_css_class("problem")
+        self._message.set_visible(True)
+
+        def hide():
+            if number == self._message_id:
+                self._message.set_visible(False)
+            return False
+
+        if not error:
+            GLib.timeout_add_seconds(5, hide)
+
+    def _work(self, operation):
+        """Run bounded helpers without blocking GTK or overlapping preference writes."""
+        if self._busy:
+            return
+        self._busy = True
+        self._busy_icon.start()
+        self._sensitivity()
+        app = self.get_application()
+        app.hold()
+
+        def complete(ok, message):
+            self._busy = False
+            self._busy_icon.stop()
+            try:
+                if self.get_visible():
+                    self._visual = backend.load_visual_settings()
+                    self._schedule = backend.load_theme_schedule_settings()
+                    self._clipboard = backend.load_clipboard_settings()
+                    self._active_theme = backend.read_active_theme()
+                    self._sync()
+                    self._notice(message, error=not ok)
+                    if self._stack.get_visible_child_name() == "privacy":
+                        self._check_privacy()
+            finally:
+                app.release()
+            return False
+
+        def run():
+            try:
+                ok, message = operation()
+            except (OSError, ValueError):
+                ok, message = False, "Could not save settings. Check desktop-settings.toml and its permissions."
+            except Exception:
+                ok, message = False, "The desktop helper did not finish. Review your settings and try again."
+            GLib.idle_add(complete, ok, message)
+
+        threading.Thread(target=run, daemon=True).start()
+
+    def _watch_theme(self):
+        path = backend.xdg_config_home() / "nautical/theme.toml"
+        try:
+            self._theme_watch = Gio.File.new_for_path(str(path)).monitor_file(Gio.FileMonitorFlags.NONE, None)
+        except GLib.Error:
+            return
+
+        def changed(*_args):
+            if not self._busy and path.is_file():
+                active = backend.read_active_theme()
+                if self._active_theme != active:
+                    self._active_theme = active
+                    self._sync()
+
+        self._theme_watch.connect("changed", changed)
+
+    def _sync(self):
+        self._syncing = True
+        no_motion = self._visual.reduced_motion or not self._visual.animations
+        css = stylesheet(self._active_theme, no_motion)
+        if hasattr(self._css_provider, "load_from_string"):
+            self._css_provider.load_from_string(css)
+        else:
+            self._css_provider.load_from_data(css.encode())
+        # GTK dialogs are separate toplevels, so set the process's theme
+        # preference as well as applying our window-scoped CSS.
+        settings = Gtk.Settings.get_for_display(self.get_display())
+        if settings and settings.find_property("gtk-application-prefer-dark-theme"):
+            settings.set_property("gtk-application-prefer-dark-theme", self._active_theme == "twilight")
+        self._stack.set_transition_type(Gtk.StackTransitionType.NONE if no_motion else Gtk.StackTransitionType.CROSSFADE)
+        self._themes[self._active_theme].set_active(True)
+        self._anim_switch.set_active(not no_motion)
+        self._trans_switch.set_active(self._visual.transparency)
+        if self._visual.blur_strength in self._blur_choices:
+            self._blur_choices[self._visual.blur_strength].set_active(True)
+        self._motion_switch.set_active(self._visual.reduced_motion)
+        self._sched_enable.set_active(self._schedule.enabled)
+        self._set_time_spin(self._sched_light_h, self._sched_light_m, self._schedule.light_time)
+        self._set_time_spin(self._sched_twilight_h, self._sched_twilight_m, self._schedule.twilight_time)
+        self._update_schedule_hint()
+        self._clip_enable.set_active(self._clipboard.enabled)
+        self._storage[self._clipboard.mode].set_active(True)
+        self._clip_images.set_active(self._clipboard.record_images)
+        if self._scroll_switch is not None:
+            self._scroll_switch.set_active(backend.load_input_settings().middle_button_scroll)
+        self._sensitivity()
+        self._syncing = False
+
+    def _sensitivity(self):
+        helper = bool(backend.find_executable("nautical-theme"))
+        sched_helper = bool(backend.find_executable("nautical-theme-schedule"))
+        usable = not self._busy and helper
+        self._theme_missing.set_visible(not helper)
+        self._theme_card.set_sensitive(usable)
+        self._effects.set_sensitive(usable)
+        if self._scroll_switch is not None:
+            self._scroll_switch.set_sensitive(usable)
+        self._anim_switch.set_sensitive(not self._visual.reduced_motion)
+        blur_usable = usable and self._visual.transparency
+        for item in self._blur_choices.values():
+            item.set_sensitive(blur_usable)
+        sched_usable = usable and sched_helper
+        self._schedule_card.set_sensitive(sched_usable)
+        self._sched_enable.set_sensitive(sched_usable or (not self._busy and self._schedule.enabled))
+        times_usable = sched_usable and self._sched_enable.get_active()
+        for widget in (
+            self._sched_light_h, self._sched_light_m,
+            self._sched_twilight_h, self._sched_twilight_m,
+        ):
+            widget.set_sensitive(times_usable)
+        light_t, twilight_t = self._read_schedule_spins()
+        valid_times, _ = backend.validate_schedule_times(light_t, twilight_t)
+        self._sched_apply.set_sensitive(times_usable and valid_times)
+        blocked = backend.clipboard_unavailable()
+        self._clip_enable.set_sensitive(not self._busy and (not blocked or self._clipboard.enabled))
+        choices = not self._busy and not blocked and self._clipboard.enabled
+        for item in self._storage.values():
+            item.set_sensitive(choices)
+        self._clip_images.set_sensitive(choices)
+        self._clear.set_sensitive(not self._busy and bool(backend.find_executable("nautical-clipboard-service")))
+
+
+    @staticmethod
+    def _time_spin(upper, label, on_changed):
+        adj = Gtk.Adjustment(value=0, lower=0, upper=upper, step_increment=1, page_increment=5)
+        spin = Gtk.SpinButton(adjustment=adj, climb_rate=1, digits=0)
+        spin.set_numeric(True)
+        spin.set_wrap(True)
+        spin.set_width_chars(2)
+        spin.update_property([Gtk.AccessibleProperty.LABEL], [label])
+        spin.connect("output", lambda s: (s.set_text(f"{s.get_value_as_int():02d}"), True)[1])
+        spin.connect("value-changed", on_changed)
+        return spin
+
+    @staticmethod
+    def _set_time_spin(hour_spin, minute_spin, value):
+        try:
+            hh, mm = value.split(":")
+            hour_spin.set_value(int(hh))
+            minute_spin.set_value(int(mm))
+        except (ValueError, AttributeError):
+            hour_spin.set_value(7)
+            minute_spin.set_value(0)
+
+    def _read_schedule_spins(self):
+        light_t = f"{self._sched_light_h.get_value_as_int():02d}:{self._sched_light_m.get_value_as_int():02d}"
+        twilight_t = f"{self._sched_twilight_h.get_value_as_int():02d}:{self._sched_twilight_m.get_value_as_int():02d}"
+        return light_t, twilight_t
+
+    def _update_schedule_hint(self):
+        light_t, twilight_t = self._read_schedule_spins()
+        valid, err = backend.validate_schedule_times(light_t, twilight_t)
+        if not backend.find_executable("nautical-theme-schedule"):
+            self._sched_hint.set_text("The automatic theme schedule helper is unavailable.")
+            return
+        if not self._sched_enable.get_active():
+            self._sched_hint.set_text(
+                "Automatic switching is off. Choose Light or Twilight above, or press Super + T anytime."
+            )
+            return
+        if not valid:
+            self._sched_hint.set_text(err)
+            return
+        detail = (
+            f"24-hour local time: Light at {light_t}, Twilight at {twilight_t}. "
+            "Manual switches stay active until the next scheduled change."
+        )
+        if (
+            self._schedule.enabled
+            and light_t == self._schedule.light_time
+            and twilight_t == self._schedule.twilight_time
+        ):
+            next_at = backend.manual_override_until()
+            if next_at:
+                detail = f"Manual theme override active until {next_at}. {detail}"
+        self._sched_hint.set_text(detail)
+
+    def _appearance(self):
+        area, box = page("Appearance", "Choose your desktop colors, blur and motion. Press Super + T to switch themes.")
+        self._theme_card = card("Desktop theme")
+        choices = row(10)
+        choices.set_homogeneous(True)
+        self._themes = {}
+        for mode in ("light", "twilight"):
+            choice = Gtk.ToggleButton()
+            choice.add_css_class("theme-choice")
+            if self._themes:
+                choice.set_group(self._themes["light"])
+            content = row(10)
+            content.set_halign(Gtk.Align.CENTER)
+            sample = column()
+            sample.add_css_class("swatch")
+            sample.add_css_class(mode)
+            content.append(sample)
+            content.append(Gtk.Label(label=mode.capitalize()))
+            choice.set_child(content)
+            choice.connect("toggled", self._choose_theme, mode)
+            choices.append(choice)
+            self._themes[mode] = choice
+        self._theme_card.append(choices)
+        box.append(self._theme_card)
+
+        self._schedule_card = card("Automatic theme schedule")
+        self._sched_enable = control(
+            self._schedule_card, "Switch automatically",
+            "Change between Light and Twilight at your local morning and evening times. Off by default.",
+            self._schedule_toggled,
+        )
+        times_row = row(14)
+        times_row.set_hexpand(True)
+        light_box = row(6)
+        light_box.set_hexpand(True)
+        light_box.append(words("Light starts", "Local 24-hour time"))
+        self._sched_light_h = self._time_spin(23, "Light start hour", self._schedule_time_edited)
+        self._sched_light_m = self._time_spin(59, "Light start minute", self._schedule_time_edited)
+        light_box.append(self._sched_light_h)
+        light_box.append(text(":", "time-sep"))
+        light_box.append(self._sched_light_m)
+        times_row.append(light_box)
+        add_row(self._schedule_card, times_row)
+
+        twilight_row = row(14)
+        twilight_row.set_hexpand(True)
+        twilight_box = row(6)
+        twilight_box.set_hexpand(True)
+        twilight_box.append(words("Twilight starts", "Local 24-hour time"))
+        self._sched_twilight_h = self._time_spin(23, "Twilight start hour", self._schedule_time_edited)
+        self._sched_twilight_m = self._time_spin(59, "Twilight start minute", self._schedule_time_edited)
+        twilight_box.append(self._sched_twilight_h)
+        twilight_box.append(text(":", "time-sep"))
+        twilight_box.append(self._sched_twilight_m)
+        twilight_row.append(twilight_box)
+        self._sched_apply = button("Apply times", self._schedule_apply_clicked)
+        twilight_row.append(self._sched_apply)
+        add_row(self._schedule_card, twilight_row)
+
+        self._sched_hint = text("", "summary")
+        self._schedule_card.append(self._sched_hint)
+        box.append(self._schedule_card)
+
+        self._effects = card("Motion and transparency")
+        self._anim_switch = control(
+            self._effects, "Window animations",
+            "Animate workspace changes in Hyprland and transitions here.",
+            self._visual_changed,
+        )
+        self._trans_switch = control(
+            self._effects, "Transparency",
+            "Use translucent panels and terminals. Hyprland also adds blur.",
+            self._visual_changed,
+        )
+        blur_detail = (
+            "Applies in Hyprland sessions. Openbox does not blur windows."
+            if backend.session_name() == "x11" else
+            "Adjust frosted-glass blur behind translucent windows and panels."
+        )
+        blur_section = column(8)
+        blur_section.append(words("Blur strength", blur_detail))
+        blur_row = row(8)
+        blur_row.set_homogeneous(True)
+        self._blur_choices = {}
+        first_blur = None
+        for preset in backend.blur_presets():
+            choice = Gtk.ToggleButton(label=preset.label)
+            if first_blur is None:
+                first_blur = choice
+            else:
+                choice.set_group(first_blur)
+            choice.connect("toggled", self._blur_changed, preset.key)
+            blur_row.append(choice)
+            self._blur_choices[preset.key] = choice
+        blur_section.append(blur_row)
+        add_row(self._effects, blur_section)
+        self._motion_switch = control(
+            self._effects, "Reduced motion",
+            "Pause animations and transitions without losing the saved preference.",
+            self._visual_changed,
+        )
+        box.append(self._effects)
+        credits_card = card("Wallpaper & theme credits")
+        credits_card.append(text(
+            "Twilight starfield: Hubble image of MACS J0717 with mass overlay (heic1215a). "
+            "Credit: NASA, ESA, Harald Ebeling (University of Hawaii at Manoa) & Jean-Paul Kneib (LAM) — "
+            "Source: ESA/Hubble (CC BY 4.0, no endorsement implied). "
+            "Light wallpaper: original Nautical OS artwork. See /usr/share/licenses/nautical-identity/CREDITS.md.",
+            "muted",
+        ))
+        box.append(credits_card)
+        self._theme_missing = text("The nautical-theme helper is unavailable. Desktop appearance is read-only.", "summary")
+        box.append(self._theme_missing)
+        return area
+
+    def _choose_theme(self, choice, mode):
+        if self._syncing or self._busy or not choice.get_active() or mode == self._active_theme:
+            return
+
+        def change():
+            if backend.apply_theme_command(mode) and backend.read_active_theme() == mode:
+                return True, f"{mode.capitalize()} is active. Reopen any apps that kept their previous colors."
+            return False, "The theme change did not finish. Check the Nautical theme files and try again."
+
+        self._work(change)
+
+    def _selected_blur_strength(self):
+        for key, btn in self._blur_choices.items():
+            if btn.get_active():
+                return key
+        return self._visual.blur_strength
+
+    def _blur_changed(self, choice, key):
+        if self._syncing or self._busy or not choice.get_active() or key == self._visual.blur_strength:
+            return
+        self._visual_changed(None, None)
+
+    def _visual_changed(self, _switch, _param):
+        if self._syncing or self._busy:
+            return
+        animations = self._visual.animations if self._visual.reduced_motion else self._anim_switch.get_active()
+        new = backend.VisualSettings(
+            animations,
+            self._trans_switch.get_active(),
+            self._motion_switch.get_active(),
+            self._selected_blur_strength(),
+        )
+
+        def change():
+            backend.save_visual_settings(new)
+            if backend.apply_theme_command("apply"):
+                return True, "Visual preferences saved. Some programs pick up changes when reopened."
+            return False, "Preferences saved, but the desktop refresh failed. Sign in again to retry."
+
+        self._work(change)
+
+    def _schedule_time_edited(self, _spin):
+        if self._syncing:
+            return
+        self._update_schedule_hint()
+        self._sensitivity()
+
+    def _schedule_toggled(self, _switch, _param):
+        if self._syncing or self._busy:
+            return
+        enabled = self._sched_enable.get_active()
+        light_t, twilight_t = self._read_schedule_spins()
+        valid, err = backend.validate_schedule_times(light_t, twilight_t)
+        if enabled and not valid:
+            self._update_schedule_hint()
+            self._notice(err, error=True)
+            self._sync()
+            return
+        prefs = backend.ThemeScheduleSettings(
+            enabled=enabled,
+            light_time=light_t if valid else self._schedule.light_time,
+            twilight_time=twilight_t if valid else self._schedule.twilight_time,
+        )
+        self._work(lambda: backend.configure_theme_schedule(prefs, apply_now=True))
+
+    def _schedule_apply_clicked(self, _button):
+        if self._syncing or self._busy:
+            return
+        light_t, twilight_t = self._read_schedule_spins()
+        valid, err = backend.validate_schedule_times(light_t, twilight_t)
+        if not valid:
+            self._update_schedule_hint()
+            self._notice(err, error=True)
+            return
+        prefs = backend.ThemeScheduleSettings(
+            enabled=self._sched_enable.get_active(),
+            light_time=light_t,
+            twilight_time=twilight_t,
+        )
+        self._work(lambda: backend.configure_theme_schedule(prefs, apply_now=True))
+
+    def _privacy(self):
+        area, box = page("Clipboard privacy", "History is off by default. Enabling it may save passwords and private text.")
+        group = card("Clipboard history")
+        self._clip_enable = control(
+            group, "Save copied items", "Use Super + V in Hyprland to reopen saved items.", self._clip_changed,
+        )
+        self._clip_hint = text("", "summary")
+        group.append(self._clip_hint)
+        modes = row(10)
+        modes.set_homogeneous(True)
+        self._storage = {}
+        for mode, label in (("session", "Session only"), ("persistent", "Keep after restart")):
+            choice = Gtk.ToggleButton(label=label)
+            if self._storage:
+                choice.set_group(self._storage["session"])
+            choice.connect("toggled", self._clip_mode)
+            modes.append(choice)
+            self._storage[mode] = choice
+        group.append(modes)
+        self._clip_images = control(
+            group, "Include images", "Also store copied screenshots and pictures.", self._clip_changed,
+        )
+        box.append(group)
+        cleanup = card("Saved items")
+        item = row()
+        item.append(text("Clear both session and persistent history. This leaves the current clipboard unchanged.", "muted", expand=True))
+        self._clear = button("Clear history", self._clear_history, "clear-history")
+        item.append(self._clear)
+        cleanup.append(item)
+        box.append(cleanup)
+        self._clip_check = 0
+        return area
+
+    def _confirm(self, title, detail, accept, action):
+        dialog = Gtk.AlertDialog()
+        dialog.set_modal(True)
+        dialog.set_message(title)
+        dialog.set_detail(detail)
+        dialog.set_buttons(["Cancel", accept])
+        dialog.set_default_button(0)
+        dialog.set_cancel_button(0)
+
+        def chosen(source, result):
+            try:
+                approved = source.choose_finish(result) == 1
+            except GLib.Error:
+                approved = False
+            if approved:
+                action()
+            else:
+                self._sync()
+
+        dialog.choose(self, None, chosen)
+
+    def _clip_mode(self, choice):
+        if choice.get_active():
+            self._clip_changed(None, None)
+
+    def _clip_changed(self, _switch, _param):
+        if self._syncing or self._busy:
+            return
+        new = backend.ClipboardSettings(
+            self._clip_enable.get_active(),
+            "persistent" if self._storage["persistent"].get_active() else "session",
+            self._clip_images.get_active(),
+        )
+
+        def change():
+            self._work(lambda: backend.configure_clipboard(new))
+
+        if new.enabled and (
+            not self._clipboard.enabled
+            or (new.mode == "persistent" and self._clipboard.mode != "persistent")
+            or (new.record_images and not self._clipboard.record_images)
+        ):
+            kind = "text and images" if new.record_images else "text"
+            where = "across restarts until cleared" if new.mode == "persistent" else "in your session directory"
+            self._confirm(
+                "Save clipboard history?",
+                f"Nautical will keep copied {kind} {where}. Sensitive data can be included. Switching modes leaves earlier entries in place.",
+                "Enable", change,
+            )
+        else:
+            change()
+
+    def _check_privacy(self):
+        self._clip_check += 1
+        generation = self._clip_check
+        if blocked := backend.clipboard_unavailable():
+            self._clip_hint.set_text(blocked)
+            return
+        if not self._clipboard.enabled:
+            self._clip_hint.set_text("Recording is off. Turning it off leaves saved entries in place.")
+            return
+        self._clip_hint.set_text("Checking the clipboard recorder…")
+
+        def display(count):
+            if self._clip_check == generation and not self._busy:
+                expected = 1 + int(self._clipboard.record_images)
+                if count == expected:
+                    self._clip_hint.set_text(
+                        "Recording is active. Items are kept after restart until cleared."
+                        if self._clipboard.mode == "persistent" else
+                        "Recording is active. Session history clears with the runtime directory."
+                    )
+                else:
+                    self._clip_hint.set_text("Could not verify the recorder. Turn it off and on to retry.")
+            return False
+
+        def query():
+            GLib.idle_add(display, backend.clipboard_watchers())
+
+        threading.Thread(target=query, daemon=True).start()
+
+    def _clear_history(self, _button):
+        def clear():
+            if backend.clear_history():
+                return True, "Nautical clipboard history cleared."
+            return False, "The clipboard helper could not verify that all saved entries were cleared."
+
+        self._confirm(
+            "Clear all saved clipboard items?",
+            "This permanently removes Nautical’s session and persistent history. Recording preferences stay unchanged.",
+            "Clear history", lambda: self._work(clear),
+        )
+
+
+    def _open(self, tool):
+        if not tool.available or not tool.command:
+            self._notice(tool.subtitle, True)
+            return
+        launcher = Gio.SubprocessLauncher.new(Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE)
+        launcher.set_cwd("/")
+        launcher.setenv("PATH", "/usr/bin", True)
+        launcher.setenv("PYTHONNOUSERSITE", "1", True)
+        for key in ("PYTHONPATH", "PYTHONHOME", "NAUTICAL_HANDBOOK_DIR"):
+            launcher.unsetenv(key)
+        try:
+            child = launcher.spawnv(tool.command)
+        except GLib.Error:
+            self._notice(f"Could not open {tool.title}. Check that its package is installed.", True)
+            return
+        self._message.set_visible(False)
+
+        def done(proc, result):
+            try:
+                proc.wait_check_finish(result)
+            except GLib.Error:
+                if self.get_visible():
+                    self._notice(f"{tool.title} exited with an error. Check its package and session requirements.", True)
+
+        child.wait_check_async(None, done)
+
+    def _tool_group(self, category, heading):
+        group = card(heading)
+        group.set_spacing(8)
+        for tool in self._tools.values():
+            if tool.category != category:
+                continue
+            item = row(14)
+            item.append(words(tool.title, tool.subtitle))
+            launch = button("Open" if tool.available else "Unavailable", lambda _b, action=tool: self._open(action))
+            launch.set_sensitive(tool.available)
+            launch.set_tooltip_text(tool.title if tool.available else tool.subtitle)
+            launch.update_property([Gtk.AccessibleProperty.LABEL], [f"Open {tool.title}"])
+            item.append(launch)
+            add_row(group, item)
+        return group
+
+    def _devices(self):
+        area, box = page("Devices and connections", "Manage displays, audio and connections in their installed desktop tools.")
+        group = self._tool_group("devices", "Display and audio")
+        self._display_status = text("", "muted")
+        group.append(self._display_status)
+        self._scroll_switch = None
+        if backend.session_name() == "wayland":
+            self._scroll_switch = control(
+                group,
+                "Middle-click scrolling (Hyprland)",
+                "Hold middle button and move pointer to scroll. Reloads Hyprland via nautical-theme.",
+                self._toggle_middle_button_scroll,
+            )
+        box.append(group)
+        box.append(self._tool_group("connectivity", "Connections"))
+        details = Gtk.Expander(label="Session details")
+        self._session_details = text("", "summary")
+        self._session_details.set_margin_top(10)
+        details.set_child(self._session_details)
+        details.connect("notify::expanded", self._show_session_info, area.get_child())
+        box.append(details)
+        return area
+
+    def _show_session_info(self, expander, _param, viewport):
+        if not expander.get_expanded():
+            return
+
+        def app_name(app):
+            if app is None:
+                return "No default assigned"
+            return app.get_display_name().replace("\n", " ")[:80]
+
+        browser = app_name(Gio.AppInfo.get_default_for_uri_scheme("https"))
+        folder = app_name(Gio.AppInfo.get_default_for_type("inode/directory", False))
+        x11 = backend.session_name() == "x11"
+        lock = "i3lock" if x11 else "hyprlock"
+        notify = "None (X11 fallback)" if x11 else "swaync"
+        if not backend.find_executable(lock):
+            lock = "Unavailable"
+        if not x11 and not backend.find_executable(notify):
+            notify = "Unavailable"
+        self._session_details.set_text(
+            f"Default browser   {browser}\nFile manager   {folder}\n"
+            f"Lock tool   {lock}\nNotification tool   {notify}"
+        )
+
+        # Wait for expanded content to receive its first layout. Calling
+        # scroll_to directly here would still see the collapsed height.
+        def reveal():
+            if expander.get_expanded():
+                viewport.scroll_to(expander, None)
+            return False
+
+        def next_frame(_widget, _clock):
+            GLib.idle_add(reveal)
+            return False
+
+        if hasattr(viewport, "scroll_to"):
+            expander.add_tick_callback(next_frame)
+
+    def _toggle_middle_button_scroll(self, switch, _param):
+        if self._syncing or self._busy:
+            return
+        prefs = backend.InputSettings(middle_button_scroll=switch.get_active())
+        self._work(lambda: backend.configure_input(prefs))
+
+    def _describe_displays(self):
+        monitors = self.get_display().get_monitors()
+        descriptions = []
+        for index in range(monitors.get_n_items()):
+            monitor = monitors.get_item(index)
+            rect = monitor.get_geometry()
+            scale = monitor.get_scale() if hasattr(monitor, "get_scale") else monitor.get_scale_factor()
+            descriptions.append(f"{rect.width} × {rect.height} at {scale * 100:.0f}%")
+        self._display_status.set_text("Logical display size   " + "   ·   ".join(descriptions))
+        self._display_status.set_visible(bool(descriptions))
+
+    def _nautical(self):
+        area, box = page("System tools", "Open an installed Nautical application. Model setup is optional.")
+        box.append(self._tool_group("nautical", "Nautical apps"))
+        return area
+
+    def _hotkeys(self):
+        x11 = backend.session_name() == "x11"
+        subtitle = (
+            "Default Openbox shortcuts. Press Ctrl + F to search. The Super key usually has a Windows logo."
+            if x11 else
+            "Default Hyprland shortcuts. Press Ctrl + F to search or Super + / for the quick list."
+        )
+        area, box = page("Keyboard shortcuts", subtitle)
+        bar = row()
+        self._search = Gtk.SearchEntry(hexpand=True)
+        self._search.set_placeholder_text("Search by key or action")
+        self._search.update_property([Gtk.AccessibleProperty.LABEL], ["Search keyboard shortcuts"])
+        bar.append(self._search)
+        # The external overlay reads the Hyprland list, so Openbox uses the
+        # matching in-app reference instead.
+        overlay = backend.find_executable("nautical-shortcuts")
+        if not x11 and overlay and backend.find_executable("fuzzel") and backend.DEFAULT_SHORTCUTS_PATH.is_file():
+            action = backend.ToolAction("quick", "Quick list", "", (overlay,), True, "hotkeys")
+            bar.append(button("Quick list", lambda _b: self._open(action)))
+        box.append(bar)
+        self._results = text("", "summary")
+        box.append(self._results)
+        self._list = column(12)
+        self._list.add_css_class("card")
+        self._shortcut_rows = []
+        for shortcut in backend.session_shortcuts():
+            keys = shortcut["keys"].replace("SUPER", "Super")
+            name = shortcut["description"]
+            category = shortcut["category"]
+            item = row(12)
+            cap = text(keys, "keycap")
+            cap.set_size_request(180, -1)
+            cap.set_valign(Gtk.Align.CENTER)
+            item.append(cap)
+            item.append(words(name, category))
+            self._list.append(item)
+            self._shortcut_rows.append((self._normalize(f"{keys} {name} {category}"), item))
+        self._search.connect("search-changed", self._filter)
+        self._filter(self._search)
+        box.append(self._list)
+        return area
+
+    @staticmethod
+    def _normalize(value):
+        return "".join(value.casefold().split())
+
+    def _filter(self, entry):
+        needle = self._normalize(entry.get_text())
+        count = 0
+        for haystack, widget in self._shortcut_rows:
+            match = needle in haystack
+            widget.set_visible(match)
+            count += int(match)
+        self._list.set_visible(bool(count))
+        if not self._shortcut_rows:
+            self._results.set_text("The shortcuts file is unavailable. Open the handbook for keyboard help.")
+        elif not count:
+            self._results.set_text("No matching shortcuts. Press Escape to clear the search.")
+        self._results.set_visible(not count)
+
+
+class NauticalSettingsApp(Gtk.Application):
+    def __init__(self):
+        super().__init__(
+            application_id="org.nautical.Settings",
+            flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE,
+        )
+
+    def do_activate(self):
+        self._present(None)
+
+    def _present(self, name):
+        window = next((w for w in self.get_windows() if isinstance(w, NauticalSettingsWindow)), None)
+        if window is None:
+            window = NauticalSettingsWindow(self, name)
+        elif name:
+            window.go(name)
+        window.present()
+
+    def do_command_line(self, command):
+        # Forward the page to the existing primary instance as well. The
+        # clipboard picker uses this when Settings is already open.
+        args = command.get_arguments()[1:]
+        if len(args) > 1 or (args and args[0] not in PAGES):
+            return 2
+        self._present(args[0] if args else None)
+        return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="nautical-settings", description="Open the Nautical Control Center.")
+    parser.add_argument("--page", choices=PAGES, help="Show a specific page in the existing window.")
+    args = parser.parse_args(argv)
+    GLib.set_prgname("org.nautical.Settings")
+    GLib.set_application_name("Nautical Settings")
+    return NauticalSettingsApp().run(["nautical-settings"] + ([args.page] if args.page else []))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

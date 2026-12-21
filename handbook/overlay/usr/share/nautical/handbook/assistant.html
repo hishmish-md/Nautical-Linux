@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' nautical-handbook: file:; style-src 'self' 'unsafe-inline' nautical-handbook: file:; img-src 'self' nautical-handbook: file: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Offline Assistant, Models &amp; Privacy — Nautical OS Handbook</title>
+  <link rel="icon" type="image/svg+xml" href="assets/nautical-star.svg">
+  <link rel="stylesheet" href="assets/handbook.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="topbar" role="banner">
+    <button type="button" id="menu-toggle" class="menu-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation menu">☰ Menu</button>
+    <a class="brand" href="index.html">
+      <img src="assets/nautical-star.svg" alt="" width="28" height="28">
+      <span>Nautical Handbook</span>
+      <span class="brand-sub">Offline</span>
+    </a>
+    <div class="search-wrap" role="search">
+      <label class="skip-link" for="handbook-search">Search the handbook</label>
+      <input id="handbook-search" class="search-input" type="search" placeholder="Search handbook (press /)" autocomplete="off" aria-expanded="false" aria-controls="search-results">
+      <span class="search-hint" aria-hidden="true">/</span>
+      <div id="search-results" class="search-results" role="listbox" aria-label="Search results"></div>
+    </div>
+    <div class="topbar-actions">
+      <a class="btn" href="hotkeys.html">Hotkeys</a>
+      <button type="button" id="theme-toggle" class="btn" aria-pressed="false"><span class="theme-label">Light</span></button>
+      <button type="button" id="print-btn" class="btn">Print</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav id="sidebar" class="sidebar" aria-label="Handbook chapters">
+      <div class="nav-group-label">Chapters</div>
+      <ul class="nav-list">
+        <li><a href="index.html">Overview &amp; First Hour</a></li>
+        <li><a href="recipes.html">Quick-Start &amp; Practical Recipes</a></li>
+        <li><a href="install.html">Safe UEFI Installation &amp; Encryption</a></li>
+        <li><a href="desktop.html">Desktop, Control Center &amp; Openbox</a></li>
+        <li><a href="development.html">Host, Services &amp; Local Development</a></li>
+        <li><a href="packages-containers.html">Packages, Upgrades, AUR &amp; Docker</a></li>
+        <li><a href="recovery.html">Snapshots, Maintenance &amp; Recovery</a></li>
+        <li><a href="assistant.html" aria-current="page">Offline Assistant, Models &amp; Privacy</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting, NVIDIA, LTS &amp; VMs</a></li>
+      </ul>
+      <div class="nav-group-label">Quick Reference</div>
+      <ul class="nav-list">
+        <li><a href="hotkeys.html">Printable One-Page Hotkeys</a></li>
+      </ul>
+      <div class="page-toc" aria-label="On this page">
+        <div class="nav-group-label">On This Page</div>
+        <ul id="page-toc-list"></ul>
+      </div>
+    </nav>
+
+    <main id="main-content" class="content" tabindex="-1">
+      <section class="hero">
+        <p class="hero-kicker">Chapter 6 · Local AI, Models &amp; Privacy</p>
+        <h1>Offline assistant, local models and privacy</h1>
+        <p>Start with a measured answer, choose whether to run a model and decide what the assistant can remember.</p>
+      </section>
+
+      <figure class="figure">
+        <img src="assets/illustrations/offline-assistant-architecture.svg" alt="Architecture diagram of Nautical's offline assistant: human input and one-shot local voice, policy and private 0600 SQLite store with confirmation guard, and local model runtime on 127.0.0.1:8787.">
+        <figcaption>The default local server listens on <code>127.0.0.1:8787</code>. A reply cannot execute arbitrary shell commands.</figcaption>
+      </figure>
+
+      <h2 id="first-steps-assistant">First steps with the four assistant layers</h2>
+      <p>Open <strong>Nautical Assistant</strong> with <kbd>Super</kbd> + <kbd>A</kbd>. Ask “How much RAM is available right now?” This works even with the model stopped. The answer comes from a measurement.</p>
+      <ol>
+        <li><strong>Live observations.</strong> Approved checks read current conditions such as free space. Repeat them after changing the system.</li>
+        <li><strong>Documentation.</strong> Search installed manuals or a local document you chose. Open the cited section to check a command and its version.</li>
+        <li><strong>Memory.</strong> Add a reviewed note about your project, such as its build command. Treat saved details as historical context.</li>
+        <li><strong>Local model.</strong> When running, the model can explain the evidence and suggest an allowed operation. Nautical checks the request against your permissions. You control each approval.</li>
+      </ol>
+      <p>Next, <a href="#prompts-preferences">write your master prompt</a> or <a href="#project-memory">preview a project</a>. No model is required for either setup task.</p>
+
+      <h2 id="assistant-basics">Use the app or terminal</h2>
+      <p>Open a terminal with <kbd>Super</kbd> + <kbd>Enter</kbd>. Try these commands individually.</p>
+      <pre><code>nautical status
+nautical diagnose --quick
+nautical ask -- "How much RAM is available right now?"
+nautical operations</code></pre>
+      <p>In chat, press <kbd>Ctrl</kbd> + <kbd>L</kbd> to focus the message, <kbd>Enter</kbd> to send or <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line. <strong>Copy answer</strong> takes the whole plain-text reply. <strong>Copy code</strong> takes one block without the surrounding fences. Neither runs the text. Review every line before pasting it into a terminal, especially if clipboard history is on.</p>
+      <pre><code>nautical-ui --welcome
+nautical-ui --tools
+nautical-ui --diagnostics
+nautical-ui --models
+nautical-ui --docs
+nautical-ui --memory
+nautical-ui --settings</code></pre>
+      <p>Use <kbd>Super</kbd> + <kbd>S</kbd> for the sidebar or <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>Space</kbd> for floating chat. Try <code>nautical chat --project workshop</code> for an interactive terminal conversation.</p>
+
+      <h2 id="profiles-headroom">Choose a model and check memory</h2>
+      <p><strong>No model</strong> leaves the model server stopped. Diagnostics, manual search, project notes and measured questions still work. Installing weights does not start a server at login.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Download</th><th>Total VRAM target</th><th>Format</th></tr></thead>
+          <tbody>
+            <tr><td>Light · Qwen2.5 3B</td><td>8 GiB</td><td>Q8_0 GGUF</td></tr>
+            <tr><td>Full · Qwen2.5 7B</td><td>12 GiB</td><td>Q6_K GGUF</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The Desktop ISO includes the runtime. Both optional downloads use GGUF with <code>llama-server</code>. The targets include your desktop. Check available memory, other applications and context length before starting. Compare <a href="development.html#graphics-memory">two readings</a> to see how much your system uses.</p>
+      <p>Review the source and model license first. In Welcome or Models, choose <strong>Download</strong> to fetch the selected weights from Hugging Face. The supplied catalog specifies a revision and a SHA-256 digest. Once verified, the model can run offline. <strong>Check launch</strong> previews the selected provider.</p>
+      <p>In a virtual machine, select the installed model and <strong>GGUF · CPU</strong> under <strong>Launch options</strong>. Choose <strong>Start model</strong>. The first launch can take a few minutes while files are verified and loaded. Wait for <strong>Running</strong> before asking a question. If needed, use <strong>Refresh</strong> to check again.</p>
+      <pre><code>nautical-model pull nautical-light-3b --set-default
+nautical-model start custom --name nautical-light-3b --dry-run
+nautical-model start custom --name nautical-light-3b
+nautical-model status</code></pre>
+      <p>Substitute <code>nautical-full-7b</code> for the larger model. For CPU serving add <code>--cpu</code> to the start command. Check status before trying <a href="recipes.html#recipe-add-remove-model">the onboarding check</a>. Stop with <code>nautical-model stop</code>. The default idle timeout is 30 minutes.</p>
+      <p>To try a compatible GGUF from a trusted source, substitute its real path. Import records a local reference and checksum. Leave it in place. GGUF files under <code>/tmp</code> or <code>/var/tmp</code> are copied to your managed directory so the isolated service can read them.</p>
+      <pre><code>nautical-model import /path/to/model.gguf --name my-model --set-default
+nautical-model start custom --cpu</code></pre>
+      <p>After stopping it, <code>nautical-model forget my-model</code> removes that reference and leaves the weights on disk.</p>
+
+      <h2 id="nautical-media">Manage downloaded models</h2>
+      <p>Run <code>nautical-model list</code> to inspect aliases and file paths. Stop the model first. Use <code>nautical-model forget nautical-light-3b</code> to unregister Light and keep its file. To delete a managed download as well, use <code>nautical-model remove nautical-light-3b --delete-file</code> instead. Review the path before deleting.</p>
+      <p>The <code>nautical-media</code> commands for older Complete images do not apply to Desktop downloads. See <a href="packages-containers.html#offline-updates">signed package updates</a> to update system software.</p>
+
+      <h2 id="prompts-preferences">Edit your master prompt</h2>
+      <p>Open <strong>Settings → Assistant</strong>, edit the master prompt and choose <strong>Save settings</strong>. A useful first instruction is “Give me one step at a time. Explain what each command changes. Tell me when you need a fresh measurement.” Test it in a new chat with your local model.</p>
+      <p>To work in the terminal, create missing configuration files and find your personal <code>master.md</code>. Edit the path printed by the second command with your preferred editor.</p>
+      <pre><code>nautical prompt init
+nautical prompt path
+nautical prompt show</code></pre>
+      <p>Put important instructions first. The model receives up to 1,100 characters of your master prompt and 320 of the selected personality. Your instructions guide answers. Permissions and confirmation requirements still apply.</p>
+      <p>Use <strong>Chat only</strong> for conversation without model-selected operations. In <code>~/.config/nautical/assistant/preferences.toml</code>, <code>memory = false</code> and <code>retrieval = false</code> omit the respective sources from model context.</p>
+
+      <h2 id="project-memory">Walk through a project with supervised memory</h2>
+      <ol>
+        <li>Choose or create a project named <code>workshop</code>. Open <strong>Memory → This project → Choose folder</strong>. Select one project directory that you own.</li>
+        <li>Choose <strong>Preview this folder</strong>. Review detected names such as manifests, test directories and lockfiles. This bounded scan skips file contents and symbolic links. A test directory alone says nothing about passing tests.</li>
+        <li>Choose <strong>Discard preview</strong> or <strong>Save for 7 days</strong>. If the directory or markers change, review a fresh preview. Refreshing replaces the last unedited inventory and preserves your manual notes.</li>
+        <li>Ask “What do you remember about this project?” Correct or remove inaccurate entries. Use a different project name for each independent inventory.</li>
+      </ol>
+      <p>For the terminal version, open the project directory and run just the first line. Continue only if the preview is correct and memory is enabled.</p>
+      <pre><code>nautical memory scan --project workshop --path .
+nautical memory scan --project workshop --path . --save --ttl-days 7
+nautical memory list --project workshop
+nautical ask --project workshop -- "What do you remember about this project?"</code></pre>
+      <p>Add a confirmed fact with <code>nautical memory add --project workshop --ttl-days 30 -- "Run cargo test before release."</code> Use <code>nautical memory overview</code> to list project counts. Only save a <code>--global</code> note if every project should see it. An optional <code>nautical memory snapshot --ttl-days 7</code> records selected OS, RAM, GPU and package details once.</p>
+
+      <h2 id="privacy-memory-voice">Memory, saved chat and voice</h2>
+      <p>Private notes live under <code>~/.local/share/nautical/assistant/</code>. This local database has no separate encryption. Keep passwords, tokens, keys and other secrets out of prompts and notes. Turning off memory leaves stored notes in place. Review the selected scope before deleting anything. <code>memory clear</code> deletes every note in that scope without a second prompt.</p>
+      <p>Saved chat is separate and starts off. If enabled, each project keeps up to 40 exchanges. Up to five recent exchanges within 8 KiB may enter the next request. Use <strong>Settings → Privacy</strong> to clear history. A terminal session joins enabled desktop history only when requested, for example <code>nautical chat --project workshop --shared-history</code>.</p>
+
+      <h3>Offline Voice &amp; Microphone Consent</h3>
+      <p>In the supplied preview and practice VMs, type your questions. These guests have <a href="troubleshooting.html#audio-network-portals">playback only</a> and no microphone.</p>
+      <p>Voice sends audio from <code>arecord</code> through an in-memory pipe to <code>whisper-cli</code> with <code>/usr/share/nautical/voice/ggml-base.en.bin</code> (or <code>NAUTICAL_WHISPER_MODEL</code>). <strong>The voice helper creates no audio files.</strong></p>
+      <ul>
+        <li>Press <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>A</kbd> anywhere in Hyprland to trigger voice, or hold <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>V</kbd> inside chat for up to 30 seconds and release to transcribe (Openbox also accepts <kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>A</kbd>). Click the microphone for eight seconds, or click it again to finish early. Press <kbd>Esc</kbd> to discard.</li>
+        <li>Review the editable draft and send it yourself. Voice cannot approve a change. The speaker button reads up to 2,500 characters using <code>espeak-ng</code>.</li>
+        <li>Wake listening starts off. In the assistant, open <strong>Settings → Privacy</strong>, enable <strong>Show local wake listening</strong> and choose <strong>Save settings</strong>. Click the wake control in chat, then say “Hey Nautical” and a short request. Listening stops after one request, cancellation, leaving chat or 29 minutes.</li>
+      </ul>
+
+      <p>In <strong>Memory → Overview</strong>, compare saved inventories to see which projects share language or deployment markers. Save a reviewed scan in each project first. The comparison uses up to 64 unedited inventories that have yet to expire. A shared toolchain alone cannot establish a dependency. The comparison stays outside the model and leaves private notes in their own scopes.</p>
+      <pre><code>nautical memory map</code></pre>
+      <h2 id="docs-and-changes">I have a new tool</h2>
+      <p>Open <strong>Documentation → Quick reference</strong> or choose <strong>Quick reference</strong> in an empty full-window or sidebar chat. Type a few words such as “free space” or choose <strong>Browse</strong>. Pick a topic from the menu or use the arrows to read matches. These built-in notes work without a model or network. In a terminal, list topics or read one by its ID.</p>
+      <pre><code>nautical guide
+nautical guide pacman-files
+nautical guide docker-running</code></pre>
+      <p>For an exact option, ask a question such as “What does the --extract flag of tar do?” With local documentation enabled, Nautical can quote the matching section directly. If it cannot verify the spelling, check the tool name and installed version.</p>
+      <p>For installed manuals, open <strong>Documentation → Installed tools → Find installed manuals</strong>. Enter a name or purpose such as “compress” and choose <strong>Find</strong>. Choose <strong>Use</strong> to fill the tool field. Only <strong>Index manual</strong> adds the manual to local search. Check the source and version before relying on a match.</p>
+      <pre><code>nautical docs discover -- compress
+nautical docs discover --limit 5 -- git branch</code></pre>
+      <p>Choose a tool and index its manual. This example indexes <code>tar</code> and searches its documentation without running the program.</p>
+      <pre><code>nautical docs index tar
+nautical docs search --tool tar -- extract</code></pre>
+      <p>If the manual is missing, obtain a trusted local copy. Replace the sample filename, tool name, version and license with the real details. Validation checks the document format. Confirm its origin independently before importing.</p>
+      <pre><code>nautical docs validate -- ./manual.md
+nautical docs import --tool mytool --version 2.4 --license "Local reference" -- ./manual.md
+nautical docs search --tool mytool --version 2.4 -- configuration
+nautical docs sources</code></pre>
+      <p>Open a returned section with <code>nautical docs read DOCUMENT_ID</code>, using its actual ID. Imports can be plain text, Markdown, HTML or roff up to 2 MiB expanded. Online fetch is a separate explicit action for approved documentation hosts.</p>
+      <p>Imported documentation helps answer questions. It grants no execution rights. Run <code>nautical operations</code> to see approved controls. Review commands for other tools yourself.</p>
+
+      <h2 id="review-changes">Review a proposed change</h2>
+      <p>For an Arch system upgrade, <code>nautical plan update</code> requests a preview only. Read the target and impact. Keep terminal package maintenance separate from <a href="packages-containers.html#offline-updates">offline Nautical updates</a>.</p>
+      <p>With an executable preview, use its actual one-time code in <code>nautical cancel -- CODE</code> to discard it or <code>nautical approve --confirm -- CODE</code> to proceed in the same project. Codes expire after five minutes. A chat reply cannot approve the action. Review pacman's final package list in the interactive terminal and decline unexpected changes.</p>
+
+      <nav class="pager" aria-label="Chapter navigation">
+        <a href="recovery.html"><small>← Previous</small>Snapshots, Maintenance &amp; Recovery</a>
+        <a href="troubleshooting.html"><small>Next Chapter →</small>Troubleshooting, NVIDIA, LTS &amp; VMs</a>
+      </nav>
+      <p class="footer-note">Nautical OS Offline Handbook · Chapter 6</p>
+    </main>
+  </div>
+
+  <script src="assets/search-index.js"></script>
+  <script src="assets/handbook.js"></script>
+</body>
+</html>

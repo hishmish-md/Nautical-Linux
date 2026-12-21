@@ -1,0 +1,221 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 32,
+  "margin-top": 0,
+  "margin-left": 0,
+  "margin-right": 0,
+  "spacing": 4,
+  "reload_style_on_change": true,
+
+  "modules-left": [
+    "custom/nautical",
+    "hyprland/workspaces",
+    "custom/terminal",
+    "custom/files",
+    "custom/settings",
+    "hyprland/window"
+  ],
+  "modules-center": [
+    "clock"
+  ],
+  "modules-right": [
+    "custom/metrics",
+    "custom/voice",
+    "custom/nautical-float",
+    "wireplumber",
+    "network",
+    "custom/backlight",
+    "battery",
+    "custom/clipboard",
+    "idle_inhibitor",
+    "custom/theme",
+    "custom/notifications",
+    "tray",
+    "custom/power"
+  ],
+
+  "custom/nautical": {
+    "format": "✧",
+    "tooltip-format": "Nautical Assistant\nLeft-click: Sidebar (SUPER + S)\nRight-click: Full Assistant (SUPER + A)\nMiddle-click: Keyboard Shortcuts (SUPER + /)",
+    "on-click": "nautical-launch-ui --sidebar || fuzzel",
+    "on-click-right": "nautical-launch-ui",
+    "on-click-middle": "nautical-shortcuts"
+  },
+
+  "custom/terminal": {
+    "format": "󰆍",
+    "tooltip-format": "Terminal (SUPER + Return)",
+    "on-click": "kitty"
+  },
+
+  "custom/files": {
+    "format": "󰉋",
+    "tooltip-format": "File Manager — Thunar (SUPER + E)",
+    "on-click": "thunar"
+  },
+
+  "custom/settings": {
+    "format": "󰒓",
+    "tooltip-format": "Nautical Control Center (SUPER + ,)",
+    "on-click": "nautical-settings"
+  },
+
+  "hyprland/workspaces": {
+    "format": "{name}",
+    "on-click": "activate",
+    "sort-by-number": true,
+    "persistent-workspaces": {
+      "*": [1, 2, 3]
+    }
+  },
+
+  "hyprland/window": {
+    "format": "{title}",
+    "max-length": 40,
+    "separate-outputs": true,
+    "rewrite": {
+      "": "Nautical Desktop"
+    }
+  },
+
+  "clock": {
+    "format": "{:%a %b %d   %H:%M}",
+    "format-alt": "{:%Y-%m-%d   %H:%M:%S}",
+    "tooltip-format": "<tt><small>{calendar}</small></tt>",
+    "calendar": {
+      "mode": "month",
+      "weeks-pos": "right",
+      "format": {
+        "months": "<span color='#8EC5FF'><b>{}</b></span>",
+        "today": "<span color='#3B82F6'><b><u>{}</u></b></span>"
+      }
+    }
+  },
+
+  "custom/metrics": {
+    "exec": "nautical-bar-metrics --watch",
+    "restart-interval": 2,
+    "return-type": "json",
+    "on-click": "nautical-launch-ui --diagnostics"
+  },
+
+  "custom/voice": {
+    "exec": "volume=$(LC_ALL=C wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null) || volume=; case \"$volume\" in '') printf '{\"text\":\"󰍭\",\"tooltip\":\"No microphone detected. Right-click to check sound devices.\",\"class\":\"unavailable\"}' ;; *MUTED*) printf '{\"text\":\"󰍭\",\"tooltip\":\"Microphone muted — Left-click: Voice (SUPER + Shift + A) | Right-click: Unmute mic\",\"class\":\"muted\"}' ;; *) printf '{\"text\":\"󰍬\",\"tooltip\":\"Voice input — Left-click: Voice (SUPER + Shift + A) | Right-click: Mute mic\",\"class\":\"ready\"}' ;; esac",
+    "return-type": "json",
+    "signal": 9,
+    "interval": 10,
+    "on-click": "nautical-launch-ui --voice",
+    "on-click-right": "if wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle; then pkill -RTMIN+9 waybar || true; else pavucontrol; fi"
+  },
+
+  "tray": {
+    "icon-size": 15,
+    "spacing": 6
+  },
+
+  "idle_inhibitor": {
+    "format": "{icon}",
+    "format-icons": {
+      "activated": "󰅶",
+      "deactivated": "󰾪"
+    },
+    "tooltip-format-activated": "Idle lock inhibited (awake)",
+    "tooltip-format-deactivated": "Idle lock active"
+  },
+
+  "custom/clipboard": {
+    "format": "󰅌",
+    "tooltip-format": "Clipboard (opt-in, off by default — SUPER + V)",
+    "on-click": "nautical-clipboard",
+    "on-click-right": "nautical-settings --page privacy"
+  },
+
+  "wireplumber": {
+    "format": "{icon}  {volume}%",
+    "format-muted": "󰖁  Muted",
+    "format-icons": ["󰕿", "󰖀", "󰕾"],
+    "max-volume": 125,
+    "scroll-step": 5,
+    "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+    "on-click-right": "pavucontrol",
+    "tooltip-format": "{node_name} — {volume}%"
+  },
+
+  "network": {
+    "format-wifi": "󰤨  {essid}",
+    "format-ethernet": "󰈀  Wired",
+    "format-disconnected": "󰤭  Offline",
+    "max-length": 16,
+    "tooltip-format-wifi": "{essid} ({signalStrength}%)\n{ipaddr}/{cidr}\nClick for Network Connections",
+    "tooltip-format-ethernet": "{ifname}\n{ipaddr}/{cidr}\nClick for Network Connections",
+    "tooltip-format-disconnected": "No network connection — click to open Network Connections",
+    "on-click": "nm-connection-editor"
+  },
+
+  "custom/backlight": {
+    "exec-if": "for file in /sys/class/backlight/*/brightness; do test -r \"$file\" && exit 0; done; exit 1",
+    "exec": "brightnessctl -c backlight -m 2>/dev/null | cut -d, -f4",
+    "interval": 10,
+    "hide-empty-text": true,
+    "format": "󰃟 {}",
+    "tooltip-format": "Display brightness · scroll to adjust",
+    "on-scroll-up": "brightnessctl -c backlight -q set 5%+",
+    "on-scroll-down": "brightnessctl -c backlight -q set 5%-"
+  },
+
+  "battery": {
+    "states": {
+      "good": 80,
+      "warning": 30,
+      "critical": 15
+    },
+    "format": "{icon} {capacity}%",
+    "format-charging": "󰂄 {capacity}%",
+    "format-plugged": "󰚥 {capacity}%",
+    "format-icons": ["󰁺", "󰁼", "󰁾", "󰂀", "󰁹"],
+    "tooltip-format": "{timeTo} ({power}W)"
+  },
+
+  "custom/theme": {
+    "exec": "t=$(tr -d \"\\\"'\" < \"${XDG_CONFIG_HOME:-$HOME/.config}/nautical/theme.toml\" 2>/dev/null | awk -F'[= ]+' '/^active[ =]/{print $2; exit}'); t=${t:-twilight}; if [ \"$t\" = \"twilight\" ]; then printf '{\"text\":\"󰖔\",\"tooltip\":\"Theme: Nautical Twilight (click for Light · SUPER + T)\",\"class\":\"twilight\"}'; else printf '{\"text\":\"󰖙\",\"tooltip\":\"Theme: Nautical Light (click for Twilight · SUPER + T)\",\"class\":\"light\"}'; fi",
+    "return-type": "json",
+    "signal": 8,
+    "on-click": "nautical-theme toggle"
+  },
+
+  "custom/nautical-float": {
+    "format": "󰘳",
+    "tooltip-format": "Nautical Quick Panel\nLeft-click: Floating Chat (SUPER + Shift + Space)\nRight-click: Voice (SUPER + Shift + A)\nMiddle-click: Control Center (SUPER + ,)",
+    "on-click": "nautical-launch-ui --float",
+    "on-click-right": "nautical-launch-ui --voice",
+    "on-click-middle": "nautical-settings"
+  },
+
+  "custom/notifications": {
+    "tooltip": false,
+    "format": "{icon}",
+    "format-icons": {
+      "notification": "󱅫",
+      "none": "󰂚",
+      "dnd-notification": "󰂛",
+      "dnd-none": "󰂛",
+      "inhibited-notification": "󱅫",
+      "inhibited-none": "󰂚",
+      "dnd-inhibited-notification": "󰂛",
+      "dnd-inhibited-none": "󰂛"
+    },
+    "return-type": "json",
+    "exec-if": "which swaync-client",
+    "exec": "swaync-client -swb",
+    "on-click": "swaync-client -t -sw",
+    "on-click-right": "swaync-client -d -sw",
+    "escape": true
+  },
+
+  "custom/power": {
+    "format": "⏻",
+    "tooltip-format": "Power & Session (SUPER + Esc)",
+    "on-click": "nautical-power-menu"
+  }
+}

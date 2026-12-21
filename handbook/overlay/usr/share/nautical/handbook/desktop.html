@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' nautical-handbook: file:; style-src 'self' 'unsafe-inline' nautical-handbook: file:; img-src 'self' nautical-handbook: file: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Desktop, Control Center &amp; Openbox — Nautical OS Handbook</title>
+  <link rel="icon" type="image/svg+xml" href="assets/nautical-star.svg">
+  <link rel="stylesheet" href="assets/handbook.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="topbar" role="banner">
+    <button type="button" id="menu-toggle" class="menu-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation menu">☰ Menu</button>
+    <a class="brand" href="index.html">
+      <img src="assets/nautical-star.svg" alt="" width="28" height="28">
+      <span>Nautical Handbook</span>
+      <span class="brand-sub">Offline</span>
+    </a>
+    <div class="search-wrap" role="search">
+      <label class="skip-link" for="handbook-search">Search the handbook</label>
+      <input id="handbook-search" class="search-input" type="search" placeholder="Search handbook (press /)" autocomplete="off" aria-expanded="false" aria-controls="search-results">
+      <span class="search-hint" aria-hidden="true">/</span>
+      <div id="search-results" class="search-results" role="listbox" aria-label="Search results"></div>
+    </div>
+    <div class="topbar-actions">
+      <a class="btn" href="hotkeys.html">Hotkeys</a>
+      <button type="button" id="theme-toggle" class="btn" aria-pressed="false"><span class="theme-label">Light</span></button>
+      <button type="button" id="print-btn" class="btn">Print</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav id="sidebar" class="sidebar" aria-label="Handbook chapters">
+      <div class="nav-group-label">Chapters</div>
+      <ul class="nav-list">
+        <li><a href="index.html">Overview &amp; First Hour</a></li>
+        <li><a href="recipes.html">Quick-Start &amp; Practical Recipes</a></li>
+        <li><a href="install.html">Safe UEFI Installation &amp; Encryption</a></li>
+        <li><a href="desktop.html" aria-current="page">Desktop, Control Center &amp; Openbox</a></li>
+        <li><a href="development.html">Host, Services &amp; Local Development</a></li>
+        <li><a href="packages-containers.html">Packages, Upgrades, AUR &amp; Docker</a></li>
+        <li><a href="recovery.html">Snapshots, Maintenance &amp; Recovery</a></li>
+        <li><a href="assistant.html">Offline Assistant, Models &amp; Privacy</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting, NVIDIA, LTS &amp; VMs</a></li>
+      </ul>
+      <div class="nav-group-label">Quick Reference</div>
+      <ul class="nav-list">
+        <li><a href="hotkeys.html">Printable One-Page Hotkeys</a></li>
+      </ul>
+      <div class="page-toc" aria-label="On this page">
+        <div class="nav-group-label">On This Page</div>
+        <ul id="page-toc-list"></ul>
+      </div>
+    </nav>
+
+    <main id="main-content" class="content" tabindex="-1">
+      <section class="hero">
+        <p class="hero-kicker">Chapter 2 · Desktop Environment</p>
+        <h1>Desktop, Control Center &amp; Openbox Fallback</h1>
+        <p>Use Hyprland (default Wayland), configure opt-in preferences in Nautical Control Center (<code>nautical-settings</code>), and switch cleanly to Openbox X11 when needed.</p>
+      </section>
+
+      <h2 id="sessions">SDDM Login, Hyprland &amp; Openbox X11</h2>
+      <p>SDDM is the login screen. Press <kbd>F1</kbd> to switch sessions or <kbd>F2</kbd> to change users. Hyprland is selected by default on physical machines and in VMs. Choose Openbox manually for graphics troubleshooting. Both use the keyboard layout chosen during installation.</p>
+      <ul>
+        <li><strong>Hyprland (Wayland, default):</strong> Native Lua configuration (<code>hyprland.lua</code>) with workspaces <kbd>SUPER</kbd>+<kbd>1..9</kbd>, Fuzzel launcher (<kbd>SUPER</kbd>+<kbd>Space</kbd>), Waybar, SwayNC notifications, and Hyprlock (<kbd>SUPER</kbd>+<kbd>L</kbd>).</li>
+        <li><strong>Nautical Fallback (Openbox X11):</strong> Selectable via <kbd>F1</kbd> at SDDM. Built for low-GPU virtual machines or Wayland/GPU troubleshooting. Includes <code>xcompmgr -n</code> compositing, <code>feh</code> wallpaper, <code>polkit-gnome</code> authentication agent, and a <code>tint2</code> top bar (Apps, Settings, Thunar, Terminal, Network, Shortcuts, workspaces 1–4, tray, battery, clock, Session button).</li>
+      </ul>
+      <p>Openbox mirrors core Hyprland hotkeys: <kbd>SUPER</kbd>+<kbd>,</kbd> (Settings), <kbd>SUPER</kbd>+<kbd>L</kbd> (Lock via <code>i3lock</code>), <kbd>SUPER</kbd>+<kbd>V</kbd> (Clipboard), <kbd>SUPER</kbd>+<kbd>Return</kbd> / <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> (Terminal), <kbd>SUPER</kbd>+<kbd>Space</kbd> (Rofi), <kbd>SUPER</kbd>+<kbd>E</kbd> (Thunar), <kbd>SUPER</kbd>+<kbd>/</kbd> (Shortcuts), and <kbd>SUPER</kbd>+<kbd>Esc</kbd> (Power Menu).</p>
+
+      <figure class="figure">
+        <img src="assets/illustrations/desktop-anatomy.svg" alt="Diagram of the Nautical Hyprland desktop showing Waybar across the top, tiled Kitty terminal, tiled workspace window, and Nautical sidebar.">
+        <figcaption>Figure 2: Nautical Hyprland layout. See the <a href="hotkeys.html">Printable One-Page Hotkeys</a> for all 29 canonical shortcuts.</figcaption>
+      </figure>
+
+      <h2 id="control-center">Nautical Control Center (<code>nautical-settings</code>)</h2>
+      <p>Press <kbd>Super</kbd> + <kbd>,</kbd> to open Control Center. You can also run <code>nautical-settings</code> as your regular user.</p>
+      <ul>
+        <li><strong>Appearance.</strong> <a href="#themes">Schedule Light and Twilight</a>, adjust blur or reduce motion. Disabling transparency preserves your blur preference.</li>
+        <li><strong>Clipboard and privacy.</strong> Open <code>nautical-settings --page privacy</code>. Recording starts off. In Hyprland, choose session-only or persistent storage if needed. Review saved items before enabling image capture. Copied passwords can persist. In Openbox the shortcut opens privacy settings.</li>
+        <li><strong>Devices (<code>nautical-settings --page devices</code>):</strong> Launches available installed utilities—Displays (<code>nwg-displays</code> / <code>wdisplays</code> / <code>arandr</code>), Sound and microphones (<code>pavucontrol</code>), Network (<code>nmtui</code> in a terminal or <code>nm-connection-editor</code>), Bluetooth (<code>blueman-manager</code>), and Printers (<code>system-config-printer</code>).</li>
+        <li><strong>Displays and input.</strong> In Hyprland, save the layout in Displays. You can also edit <code>~/.config/hypr/monitors.lua</code> and keep other personal overrides in <code>user.lua</code>. Firefox supports click-to-scroll by default. Enable <strong>Middle-click scrolling (Hyprland)</strong> to scroll while holding the button in other apps. Leave this off if it conflicts with paste or tab closing.</li>
+        <li><strong>System tools (<code>nautical-settings --page nautical</code>):</strong> Quick launchers for Diagnostics, Host overview, Assistant Settings (<code>nautical-ui --settings</code>, <kbd>SUPER</kbd>+<kbd>Shift</kbd>+<kbd>,</kbd> in Hyprland), Local models, Recovery (<code>nautical-recovery</code>), and Nautical Handbook (<code>nautical-handbook</code>). Press <kbd>Ctrl</kbd>+<kbd>F</kbd> anywhere in Settings to search shortcuts.</li>
+      </ul>
+
+      <h2 id="themes">Light, Twilight, scheduling and blur</h2>
+      <p>Press <kbd>Super</kbd> + <kbd>T</kbd> for an immediate switch. In the terminal, choose one of these commands.</p>
+      <pre><code>nautical-theme light
+nautical-theme twilight
+nautical-theme toggle
+nautical-theme status</code></pre>
+      <h3>Schedule a change</h3>
+      <ol>
+        <li>Open <strong>Control Center → Appearance</strong> or run <code>nautical-settings --page appearance</code>. Light is the starting theme. Automatic switching starts off.</li>
+        <li>Enable the schedule and choose two different local times. Defaults are <strong>07:00</strong> for Light and <strong>19:00</strong> for Twilight. Overnight schedules work too. The session uses the local clock without network or location access.</li>
+        <li>Apply your times. The current scheduled theme takes effect immediately. A manual choice lasts until the next scheduled switch. Changing the schedule clears the override.</li>
+        <li>After waking, allow a moment for the schedule to catch up. Turning it off stops the session helper and keeps your current theme.</li>
+      </ol>
+      <h3>Adjust blur</h3>
+      <p>In Appearance choose <strong>Off</strong>, <strong>Subtle</strong>, <strong>Balanced</strong> (default) or <strong>Frosted</strong>. Try Subtle or Off if movement feels slow. Transparency and reduced motion have separate controls. Openbox remembers the choice for Hyprland, but its compositor cannot display blur.</p>
+      <p>Personal appearance and schedule settings normally live in <code>~/.config/nautical/desktop-settings.toml</code>. For advanced theme changes, use <code>~/.config/nautical/overrides.toml</code> and keep a copy of any hand-edited files.</p>
+
+      <h2 id="waybar">Waybar and idle behavior</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Region</th>
+              <th>Module</th>
+              <th>Actions &amp; Shortcuts</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Left</td>
+              <td>Polaris Echo (navigation star)</td>
+              <td>Left-click: Sidebar (or Fuzzel) · Right-click: Nautical UI · Middle-click: <code>nautical-shortcuts</code> (<kbd>SUPER</kbd>+<kbd>/</kbd>)</td>
+            </tr>
+            <tr>
+              <td>Left</td>
+              <td>Workspaces &amp; Window</td>
+              <td>Click a workspace or press <kbd>Super</kbd> + a number from 1 to 9. <kbd>Super</kbd> + <kbd>Tab</kbd> cycles workspaces.</td>
+            </tr>
+            <tr>
+              <td>Center</td>
+              <td>Clock</td>
+              <td>Click to change the date and time format. Hover to see the calendar.</td>
+            </tr>
+            <tr>
+              <td>Right</td>
+              <td>Idle, Clipboard, Audio, Network</td>
+              <td>Inhibit idle actions temporarily, open the clipboard, adjust sound or edit network connections. Right-click the audio control for <code>pavucontrol</code>.</td>
+            </tr>
+            <tr>
+              <td>Right</td>
+              <td>Theme, Quick Panel, Bell, Power</td>
+              <td>Switch themes, launch assistant controls, open notifications with <kbd>Super</kbd> + <kbd>N</kbd> or reach the power menu with <kbd>Super</kbd> + <kbd>Esc</kbd>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Hyprland normally asks for a lock after five idle minutes and turns off displays thirty seconds later. The default idle policy leaves the computer awake for builds and hosting. Save work before manual suspend. Check that waking requires authentication on your own machine.</p>
+      <p>On the lock screen, confirm the layout under the clock before typing your password. With paired layouts, use the switch chosen during installation, such as <kbd>Alt</kbd> + <kbd>Shift</kbd>. On a VirtIO graphics VM, guest sleep can leave the display black. Use <kbd>Super</kbd> + <kbd>L</kbd> to lock, wait for the password prompt, then pause and resume using the host’s VM controls.</p>
+      <h2 id="usb">Removable USB drives</h2>
+      <p>Open Thunar with <kbd>Super</kbd> + <kbd>E</kbd>. In an installed desktop session, visible external USB filesystems using NTFS, exFAT, ext4 or FAT normally mount under <code>/run/media/</code> in your account’s folder. Nautical leaves internal disks and encrypted volumes alone. The automatic service stays off in the installer and in temporary recovery snapshots.</p>
+      <p>Before unplugging a drive, close its files, use the eject icon beside its name and wait for confirmation. To mount by hand, run <code>systemctl --user mask --now nautical-usb-media.service</code>. To restore the default, run <code>systemctl --user unmask nautical-usb-media.service</code> and sign in again.</p>
+      <h2 id="terminal">Terminal and included tools</h2>
+      <p>Press <kbd>Super</kbd> + <kbd>Enter</kbd> or <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd> to open a terminal. If Kitty cannot display a window under X11, try <code>nautical-fallback-terminal</code>. It can use software rendering or fall back to <code>xterm</code>.</p>
+      <p>Preinstalled CLI utilities include <code>rg</code> (ripgrep), <code>fd</code>, <code>fzf</code>, <code>bat</code>, <code>eza</code>, <code>zoxide</code>, <code>jq</code>, <code>btop</code>, <code>htop</code>, and <code>fastfetch</code>.</p>
+
+      <nav class="pager" aria-label="Chapter navigation">
+        <a href="install.html"><small>← Previous</small>Safe UEFI Installation &amp; Encryption</a>
+        <a href="development.html"><small>Next Chapter →</small>Host, Services &amp; Local Development</a>
+      </nav>
+      <p class="footer-note">Nautical OS Offline Handbook · Chapter 2</p>
+    </main>
+  </div>
+
+  <script src="assets/search-index.js"></script>
+  <script src="assets/handbook.js"></script>
+</body>
+</html>

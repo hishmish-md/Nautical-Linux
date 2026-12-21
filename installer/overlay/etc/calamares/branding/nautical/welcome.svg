@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 170" width="640" height="170" role="img" aria-label="Nautical OS">
+  <defs>
+    <clipPath id="bannerClip">
+      <rect x="0" y="0" width="640" height="170" rx="10" ry="10"/>
+    </clipPath>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#080D16"/>
+      <stop offset="0.62" stop-color="#0F1726"/>
+      <stop offset="1" stop-color="#162945"/>
+    </linearGradient>
+    <radialGradient id="nebula" cx="50%" cy="62%" r="48%">
+      <stop offset="0" stop-color="#8EC5FF" stop-opacity="0.28"/>
+      <stop offset="0.52" stop-color="#3B82F6" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#080D16" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="echoCore" gradientUnits="userSpaceOnUse" x1="90" y1="14" x2="166" y2="145">
+      <stop stop-color="#FAFFFF"/>
+      <stop offset="1" stop-color="#65C9FF"/>
+    </linearGradient>
+    <linearGradient id="echoRim" gradientUnits="userSpaceOnUse" x1="95" y1="22" x2="150" y2="218">
+      <stop stop-color="#96EDFF"/>
+      <stop offset="1" stop-color="#2446D9"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#bannerClip)">
+    <rect x="0" y="0" width="640" height="170" fill="url(#sky)"/>
+    <rect x="0" y="0" width="640" height="170" fill="url(#nebula)"/>
+    <!-- Subtle starfield pinpoints -->
+    <g fill="#E6EEF8">
+      <circle cx="54" cy="34" r="1.2" opacity="0.68"/>
+      <circle cx="118" cy="72" r="1.0" opacity="0.52"/>
+      <circle cx="164" cy="28" r="1.4" opacity="0.78"/>
+      <circle cx="218" cy="56" r="1.0" opacity="0.55"/>
+      <circle cx="258" cy="24" r="1.1" opacity="0.62"/>
+      <circle cx="388" cy="26" r="1.2" opacity="0.68"/>
+      <circle cx="436" cy="54" r="1.0" opacity="0.55"/>
+      <circle cx="486" cy="30" r="1.5" opacity="0.82"/>
+      <circle cx="536" cy="74" r="1.1" opacity="0.60"/>
+      <circle cx="588" cy="38" r="1.3" opacity="0.74"/>
+      <circle cx="96" cy="118" r="1.1" opacity="0.48"/>
+      <circle cx="548" cy="116" r="1.2" opacity="0.54"/>
+    </g>
+    <!-- Subtle celestial horizon arcs -->
+    <g fill="none" stroke="#8EC5FF">
+      <path d="M 140 132 A 196 196 0 0 1 500 132" stroke-opacity="0.24" stroke-width="1.2"/>
+      <path d="M 192 132 A 144 144 0 0 1 448 132" stroke-opacity="0.16" stroke-width="1.0" stroke-dasharray="3 6"/>
+    </g>
+    <line x1="0" y1="132" x2="640" y2="132" stroke="#3B82F6" stroke-opacity="0.48" stroke-width="1.2"/>
+    <!-- Polaris Echo -->
+    <g transform="translate(280, 32) scale(0.3125)">
+      <path d="M128 14L155 101L242 128L155 155L128 242L101 155L14 128L101 101ZM128 58L143 113L198 128L143 143L128 198L113 143L58 128L113 113Z" fill="url(#echoRim)" fill-rule="evenodd"/>
+      <path d="M128 90L137 119L166 128L137 137L128 166L119 137L90 128L119 119Z" fill="url(#echoCore)" fill-rule="evenodd"/>
+    </g>
+  </g>
+  <rect x="0.5" y="0.5" width="639" height="169" rx="10" ry="10" fill="none" stroke="#1E2B42" stroke-width="1"/>
+</svg>

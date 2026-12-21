@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3840 2160" width="3840" height="2160" role="img" aria-label="Nautical OS Light — Pale-Blue Silver Atmospheric Horizon">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#CEDFF4"/>
+      <stop offset="28%" stop-color="#E2ECF8"/>
+      <stop offset="58%" stop-color="#F3F7FC"/>
+      <stop offset="68%" stop-color="#ECF2FA"/>
+      <stop offset="100%" stop-color="#D6E2F1"/>
+    </linearGradient>
+    <radialGradient id="daylightGlow" cx="72%" cy="24%" r="55%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.52"/>
+      <stop offset="60%" stop-color="#FFFFFF" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sapphireMist" cx="16%" cy="84%" r="52%">
+      <stop offset="0%" stop-color="#BAD0EC" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#BAD0EC" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="horizonVeil" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="3840" height="2160" fill="url(#sky)"/>
+  <rect width="3840" height="2160" fill="url(#daylightGlow)"/>
+  <rect width="3840" height="2160" fill="url(#sapphireMist)"/>
+  <rect x="0" y="1140" width="3840" height="480" fill="url(#horizonVeil)"/>
+  <path d="M 0 1382 H 3840" stroke="#FFFFFF" stroke-opacity="0.58" stroke-width="3"/>
+  <circle cx="1920" cy="2600" r="2340" fill="none" stroke="#1D63B8" stroke-opacity="0.12" stroke-width="3"/>
+  <circle cx="1920" cy="2260" r="1700" fill="none" stroke="#74A5E0" stroke-opacity="0.16" stroke-width="2"/>
+</svg>

@@ -1,0 +1,202 @@
+.TH NAUTICAL 1 "December 2026" "Nautical" "User Commands"
+.SH NAME
+nautical \- local Linux administration, diagnostics and manual search
+.SH SYNOPSIS
+.B nautical
+.RB [ \-\-json ]
+.I command
+.RI [ options ]
+.SH DESCRIPTION
+Nautical uses local evidence and an optional language model.
+It can inspect this machine without inference.
+Every operation has a typed argument schema. Model text never becomes a shell command.
+Run this program as the user who owns the local session.
+.SH COMMANDS
+.TP
+.B status
+Show local inference availability, model and user preferences.
+.TP
+.B ask [\-\-project NAME] [\-\-shared\-history] \-\- QUESTION
+Ask the assistant a single question. Use
+.B \-\-stdin
+to keep text out of the process list, or
+.B \-\-request\-stdin
+for a JSON object containing a query and optional history.
+.TP
+.B chat [\-\-project NAME] [\-\-shared\-history]
+Start an interactive session. Use /clear to forget temporary turns and stop
+sharing for this session. Use /exit to leave.
+.TP
+.B history status|list|enable|disable|clear [\-\-project NAME]
+Enable or disable desktop history for all projects. The command line also
+requires the shared history flag each time it reads or saves a conversation.
+List and clear act on the selected project. Disabling keeps existing records.
+.TP
+.B diagnose [\-\-quick|\-\-full|\-\-gpu|\-\-storage|\-\-docker|\-\-desktop|\-\-boot|\-\-security]
+Run read-only checks. With
+.B \-\-save
+replace the latest private report. With
+.B \-\-compare
+compare current readings with that report using the same diagnostic mode
+and Compose filters. This leaves the saved report unchanged and uses no
+model. A missing, incompatible or future-dated report stops the comparison.
+Unavailable checks and transient memory samples are identified separately.
+Boot timing and per-boot journal counts are excluded from change claims.
+Use this option separately from save, last and explain. With
+.B \-\-last
+read the saved report. Use
+.B \-\-explain
+to request a local model explanation. Explanations cannot request tools.
+Docker and full reports accept
+.B \-\-project NAME
+and an optional
+.B \-\-service NAME
+to select a local Compose project and service.
+.PP
+.B \-\-security
+reviews local package integrity and database consistency, nftables, firewalld
+and UFW unit state, and permissions on selected Nautical settings and state.
+The privacy checks use metadata only, without directory listings or following
+symlinks. Reports contain aggregate findings. No probes or repairs are performed.
+Service state cannot establish whether filtering rules are effective.
+Saving refuses an unsafe destination. Missing permissions leave coverage unknown.
+.TP
+.B operations
+List operations and effective read permissions.
+.TP
+.B inspect OPERATION [JSON]
+Run one permitted read-only operation.
+.TP
+.B memory list|search|export|add|edit|delete|clear|overview|snapshot
+Inspect or manage durable notes. The default scope is the project named default.
+Choose
+.B \-\-global
+for shared notes or
+.B \-\-project NAME
+for isolated notes. Edit and delete use
+.BR "\-\-id NUMBER" .
+Add and edit support
+.B \-\-stdin
+and
+.BR "\-\-ttl\-days DAYS" .
+Use
+.B memory map
+Compare recognized toolchains and deployment markers in up to 64 active,
+unedited project inventories. Requires memory and lookup permission. Project
+files and manual notes are excluded. The model cannot request comparisons.
+.TP
+.B memory snapshot
+to record a short machine inventory for seven days. Inspect or correct it using
+.BR "\-\-machine" .
+An edited inventory becomes a user note. No logs or serial numbers are collected.
+Search accepts a phrase after a double dash or through standard input.
+.TP
+.B memory scan \-\-project NAME \-\-path DIRECTORY
+Preview toolchains, package and lock markers, deployment, documentation, tests,
+CI and workspace hints. To keep the directory out of the process arguments, use
+.B \-\-path\-stdin
+instead of the path option. The preview is local and opens no memory database.
+It examines directory entries only. Versions and running state remain unverified.
+Choose a specific readable project, avoiding home roots, system and private
+folders, symbolic links and parent traversal. The scan requires Linux openat2.
+It skips links and child mounts, checking up to 2048 entries across 32 directories
+and two levels below the root. Partial results are marked.
+.PP
+Use
+.B \-\-save
+with the same scan command to store a project note for seven days, or set
+.B \-\-ttl\-days
+to a value from 1 to 3650. To require the same directory and marker inventory, add
+.B \-\-expect SHA256
+using data.preview_sha256 from the JSON preview.
+The saved note keeps controlled labels and excludes paths and filenames.
+Refreshing replaces only the previous unedited inventory for this project.
+The model cannot invoke scans.
+.TP
+.B guide [TOPIC]
+List the offline quick reference or show a named topic such as
+.BR pacman-files .
+This command does not initialize local state or request inference.
+.TP
+.B docs discover [\-\-limit COUNT] [\-\-offset N] [\-\- SEARCH]
+Browse names and short descriptions of installed English manuals without
+indexing them or invoking any programs. Omit search terms to list names.
+The first page for each tool wins in section order 1, 8, 5 and 7.
+.TP
+.B docs search [\-\-tool NAME] [\-\-version VERSION] \-\- QUERY
+Search indexed documents and a matching installed manual.
+.TP
+.B docs index TOOL
+Read an installed manual or package README without executing the program.
+.TP
+.B docs validate [\-\-sha256 DIGEST] \-\- FILE
+Validate a local source without indexing it. Digests apply to expanded text.
+.TP
+.B docs import [\-\-tool NAME] [\-\-version VERSION] \-\- FILE
+Index a local UTF-8 manual, Markdown, text or HTML document up to 2 MiB.
+.TP
+.B docs fetch \-\-tool NAME [\-\-version VERSION] \-\- URL
+Download one official HTTPS reference. Redirects and unapproved origins are rejected.
+.TP
+.B docs sources
+List sources and hashes. Use
+.B docs read DOCUMENT_ID
+for one section and
+.B docs forget SOURCE_ID
+to remove an indexed source.
+.TP
+.B prompt init|show|path
+Create missing user defaults, display effective instructions or print the master prompt path.
+.TP
+.B plan install|remove|restart TARGET
+Preview a package transaction or restart of an explicitly allowed active service.
+.B plan update
+previews a full system update. Package changes require an interactive terminal
+and native pacman confirmation. Installation includes a full upgrade.
+.TP
+.B approve [\-\-project NAME] \-\-confirm \-\- CODE
+Redeem the current user's five-minute, one-use preview code after explicit review.
+A change of policy or observed state invalidates the request.
+Use
+.B cancel [\-\-project NAME] \-\- CODE
+to discard the preview.
+.TP
+.B audit [\-\-project NAME]
+Show recent maintenance events for the project.
+.TP
+.B completions SHELL
+Print command completions. Use bash, fish or zsh.
+.SH FILES
+.TP
+.I /etc/nautical/assistant-policy.toml
+Root-owned permissions for approved operations. Missing policy disables changes.
+.TP
+.I ~/.config/nautical/assistant/
+User preferences, master prompt and personalities.
+.TP
+.I ~/.local/share/nautical/assistant/
+Private SQLite store and optional last report.
+.TP
+.I ~/.local/state/nautical/ui/
+Opted-in desktop conversation files, limited to forty exchanges per project.
+.SH ENVIRONMENT
+XDG_CONFIG_HOME, XDG_DATA_HOME and XDG_STATE_HOME override the default roots.
+NAUTICAL_ENDPOINT and NAUTICAL_MODEL select a local HTTP endpoint and model alias.
+NAUTICAL_PORT overrides the default loopback port when using the default endpoint.
+Runtime context length comes from model-state.toml, then model.toml or the system
+defaults. The assistant's optional context_length preference can lower the budget.
+.SH EXAMPLES
+.EX
+nautical diagnose \-\-quick
+nautical diagnose \-\-quick \-\-save
+nautical diagnose \-\-quick \-\-compare
+nautical diagnose \-\-security
+nautical memory scan \-\-project workshop \-\-path .
+nautical docs search \-\-tool pacman \-\- integrity
+nautical inspect storage.usage '{"mount_id":"root"}'
+nautical ask \-\-project workshop \-\- Check available RAM
+.EE
+.SH EXIT STATUS
+Zero indicates a completed command. Missing evidence or an unavailable model can
+be reported as a valid offline result. Check JSON fields for actual verification.
+One indicates a runtime error. Two indicates invalid command syntax.

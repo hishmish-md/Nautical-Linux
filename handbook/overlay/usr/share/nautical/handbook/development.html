@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' nautical-handbook: file:; style-src 'self' 'unsafe-inline' nautical-handbook: file:; img-src 'self' nautical-handbook: file: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Host, Services &amp; Local Development — Nautical OS Handbook</title>
+  <link rel="icon" type="image/svg+xml" href="assets/nautical-star.svg">
+  <link rel="stylesheet" href="assets/handbook.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="topbar" role="banner">
+    <button type="button" id="menu-toggle" class="menu-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation menu">☰ Menu</button>
+    <a class="brand" href="index.html">
+      <img src="assets/nautical-star.svg" alt="" width="28" height="28">
+      <span>Nautical Handbook</span>
+      <span class="brand-sub">Offline</span>
+    </a>
+    <div class="search-wrap" role="search">
+      <label class="skip-link" for="handbook-search">Search the handbook</label>
+      <input id="handbook-search" class="search-input" type="search" placeholder="Search handbook (press /)" autocomplete="off" aria-expanded="false" aria-controls="search-results">
+      <span class="search-hint" aria-hidden="true">/</span>
+      <div id="search-results" class="search-results" role="listbox" aria-label="Search results"></div>
+    </div>
+    <div class="topbar-actions">
+      <a class="btn" href="hotkeys.html">Hotkeys</a>
+      <button type="button" id="theme-toggle" class="btn" aria-pressed="false"><span class="theme-label">Light</span></button>
+      <button type="button" id="print-btn" class="btn">Print</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav id="sidebar" class="sidebar" aria-label="Handbook chapters">
+      <div class="nav-group-label">Chapters</div>
+      <ul class="nav-list">
+        <li><a href="index.html">Overview &amp; First Hour</a></li>
+        <li><a href="recipes.html">Quick-Start &amp; Practical Recipes</a></li>
+        <li><a href="install.html">Safe UEFI Installation &amp; Encryption</a></li>
+        <li><a href="desktop.html">Desktop, Control Center &amp; Openbox</a></li>
+        <li><a href="development.html" aria-current="page">Host, Services &amp; Local Development</a></li>
+        <li><a href="packages-containers.html">Packages, Upgrades, AUR &amp; Docker</a></li>
+        <li><a href="recovery.html">Snapshots, Maintenance &amp; Recovery</a></li>
+        <li><a href="assistant.html">Offline Assistant, Models &amp; Privacy</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting, NVIDIA, LTS &amp; VMs</a></li>
+      </ul>
+      <div class="nav-group-label">Quick Reference</div>
+      <ul class="nav-list">
+        <li><a href="hotkeys.html">Printable One-Page Hotkeys</a></li>
+      </ul>
+      <div class="page-toc" aria-label="On this page">
+        <div class="nav-group-label">On This Page</div>
+        <ul id="page-toc-list"></ul>
+      </div>
+    </nav>
+
+    <main id="main-content" class="content" tabindex="-1">
+      <section class="hero">
+        <p class="hero-kicker">Chapter 3 · Services &amp; Developer Guide</p>
+        <h1>Nautical Host, Services &amp; Local Development</h1>
+        <p>Inspect host health read-only with <code>nautical-host</code>, scaffold loopback-only Python, Rust, and container projects with <code>nautical-workbench</code>, and self-host safely.</p>
+      </section>
+
+      <h2 id="nautical-host">Read-Only System Overview with Nautical Host</h2>
+      <p>Open <strong>Nautical Host</strong> from the application menu for a read-only GTK4 overview of this computer, or run a one-time terminal summary (works without a graphical session and requires no AI model):</p>
+      <pre><code>nautical-host          # GTK4 window (F5 / Ctrl+R refresh, F1 handbook)
+nautical-host --text   # One-time plain-text summary</code></pre>
+      <p>Nautical Host runs no daemon, background polling, network requests, authentication prompts, or saved reports. It follows <code>active</code> in <code>$XDG_CONFIG_HOME/nautical/theme.toml</code> (<code>light</code> or <code>twilight</code>) and offers the following read-only panels.</p>
+      <ul>
+        <li><strong>Overview:</strong> Short aggregate CPU sample, available memory, root space available to regular users (excluding reserved blocks), and uptime.</li>
+        <li><strong>Graphics</strong> compares individual NVIDIA memory readings. It also explains local CPU options on machines without supported NVIDIA counters.</li>
+        <li><strong>Services:</strong> System and user failed-unit counts separately, plus a fixed list of hosting, network, development, and recovery units/timers (active state is shown distinctly from startup enablement).</li>
+        <li><strong>Firewall managers:</strong> Service activity and startup state for <code>nftables</code>, <code>ufw</code>, <code>firewalld</code>, and <code>iptables</code> when readable. Host does not read firewall rules, inspect ports, or send test traffic—service status alone does not establish effective firewall policy.</li>
+        <li><strong>Containers:</strong> Optional one-time <strong>Read counts</strong> button for accessible active local Docker (<code>/run/user/&lt;uid&gt;/docker.sock</code> or <code>/run/docker.sock</code>). Leaving the panel or refreshing discards counts; normal refresh and <code>--text</code> never query containers; no container is started, stopped, or modified.</li>
+        <li><strong>Developer tools:</strong> Reads <code>/usr/bin/nautical-workbench status --json</code> (uses <code>/usr/bin</code> only, excluding personal aliases).</li>
+        <li><strong>Recovery:</strong> Snapper and <code>rsync</code> availability, snapshot timers, and visible numbered directories in <code>/.snapshots</code> (metadata only, up to 4,096 entries). A visible snapshot does not prove an independent backup exists.</li>
+      </ul>
+
+      <h2 id="graphics-memory">Compare graphics memory before and after a model starts</h2>
+      <p>Open <strong>Nautical Host → Graphics</strong> as your normal user. On supported NVIDIA systems, take a reading with <strong>Sample GPU memory</strong> while your usual applications are open. Start Light or Full in <strong>Models</strong>. Wait until the model is running, ask a longer question and sample again. Take a final reading after stopping the model.</p>
+      <p>Each sample covers the entire first GPU. Changes can include other programs. A manual reading can miss short peaks. Compare the change from the first reading, the distance to the 8 or 12 GiB session target and physical free memory separately. The first GPU may differ from the one selected by another application. There is no automatic polling.</p>
+      <p>If counters are unavailable, use <a href="assistant.html#profiles-headroom">the CPU path</a> where appropriate or keep the model stopped. A virtual display cannot establish a physical GPU budget.</p>
+
+      <h2 id="workbench-overview">Environment Checks with <code>nautical-workbench</code></h2>
+      <p>Run these Workbench commands as your regular user. They inspect installed tools and show available templates without downloading anything.</p>
+      <pre><code>nautical-workbench status
+nautical-workbench catalog --profile development
+nautical-workbench catalog --profile hosting
+nautical-workbench catalog --profile audit</code></pre>
+
+      <figure class="figure">
+        <img src="assets/illustrations/workbench-local-dev.svg" alt="Diagram showing nautical-workbench scaffolding offline Python, Rust, and Compose templates that bind strictly to 127.0.0.1 with guarded container hosting defaults.">
+        <figcaption>Figure 3: All <code>nautical-workbench</code> starter templates bind to <code>127.0.0.1</code> by default and require no elevated privileges.</figcaption>
+      </figure>
+
+      <h2 id="tutorial-python">Minimal Tutorial: Python Project</h2>
+      <pre><code>nautical-workbench create --template python ~/Projects/hello-py
+cd ~/Projects/hello-py
+python -m venv .venv
+. .venv/bin/activate
+cat README.md</code></pre>
+
+      <h2 id="tutorial-rust">Minimal Tutorial: Rust Project</h2>
+      <pre><code>nautical-workbench create --template rust ~/Projects/hello-rs
+cd ~/Projects/hello-rs
+cargo test --offline
+cargo run --offline</code></pre>
+
+      <h2 id="tutorial-compose">Minimal Tutorials: Loopback Demo, Containers &amp; Rootless Docker</h2>
+      <p>For a first local service, create the <code>host-demo</code> template. It listens on <code>127.0.0.1:8088</code>. See <a href="recipes.html#recipe-loopback-demo">the full demo</a> for status checks and shutdown.</p>
+      <pre><code>nautical-workbench create --template host-demo ~/Projects/my-demo
+cd ~/Projects/my-demo
+./hostctl.sh start &amp;&amp; ./hostctl.sh test &amp;&amp; ./hostctl.sh stop</code></pre>
+      <p>To study the Compose template without starting containers, create a new project and read its configuration. Check image sources and port mappings before launch. Pulling images may require a network connection.</p>
+      <pre><code>nautical-workbench create --template compose ~/Projects/hello-compose
+cd ~/Projects/hello-compose
+cat compose.yaml</code></pre>
+      <p>This edition ships without Docker and Podman. If you install container tools independently, see the <a href="packages-containers.html#containers-docker">optional integration checks</a>.</p>
+
+      <h2 id="editors-tools">Editors &amp; Offline Tool Learning</h2>
+      <p>Try <code>nano</code> or <code>micro</code> for a quick edit. Use <code>man tar</code> to read an installed manual. For an unfamiliar tool, follow <a href="assistant.html#docs-and-changes">the offline documentation workflow</a> to index its manual, import a trusted reference and check available controls.</p>
+
+      <h2 id="self-hosting">Loopback-First Self-Hosting &amp; Safety</h2>
+      <ul>
+        <li><strong>Bind to loopback (<code>127.0.0.1</code>):</strong> Publish local container ports as <code>127.0.0.1:8080:8080</code> so development services are not exposed on Wi-Fi or LAN.</li>
+        <li><strong>Defensive socket check:</strong> <code>lsof -i -P -n | grep LISTEN</code></li>
+        <li><strong>Harden containers:</strong> Drop capabilities (<code>cap_drop: [ALL]</code>), set <code>no-new-privileges:true</code>, use <code>read_only: true</code> where possible, run as a non-root <code>USER</code>, and never mount <code>/var/run/docker.sock</code>.</li>
+        <li>Before making a service available on a network, <a href="packages-containers.html#firewall">check firewall rules and published ports</a>. Save work and confirm power settings before leaving a service unattended.</li>
+      </ul>
+
+      <nav class="pager" aria-label="Chapter navigation">
+        <a href="desktop.html"><small>← Previous</small>Desktop, Control Center &amp; Openbox</a>
+        <a href="packages-containers.html"><small>Next Chapter →</small>Packages, Upgrades, AUR &amp; Docker</a>
+      </nav>
+      <p class="footer-note">Nautical OS Offline Handbook · Chapter 3</p>
+    </main>
+  </div>
+
+  <script src="assets/search-index.js"></script>
+  <script src="assets/handbook.js"></script>
+</body>
+</html>

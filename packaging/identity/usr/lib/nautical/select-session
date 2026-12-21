@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Seed SDDM once, before the first greeter. SDDM keeps this default across fallback logins.
+set -euo pipefail
+state=/var/lib/sddm/state.conf
+[[ ! -e $state && ! -L $state ]] || exit 0
+session=/usr/share/wayland-sessions/hyprland.desktop
+# Hyprland is the first choice on physical and virtual displays. F1 offers Openbox.
+[[ -f $session ]] || exit 0
+# The greeter user owns its private state.
+set -C
+umask 077
+printf '[Last]\nSession=%s\n' "$session" > "$state"

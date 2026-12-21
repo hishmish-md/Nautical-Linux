@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' nautical-handbook: file:; style-src 'self' 'unsafe-inline' nautical-handbook: file:; img-src 'self' nautical-handbook: file: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nautical OS User Handbook</title>
+  <meta name="description" content="Offline user handbook for Nautical OS — hands-on first hour, safe UEFI installation, Hyprland and Openbox desktop, Nautical Host, local development, packages, recovery, local AI, and troubleshooting.">
+  <link rel="icon" type="image/svg+xml" href="assets/nautical-star.svg">
+  <link rel="stylesheet" href="assets/handbook.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="topbar" role="banner">
+    <button type="button" id="menu-toggle" class="menu-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation menu">☰ Menu</button>
+    <a class="brand" href="index.html">
+      <img src="assets/nautical-star.svg" alt="" width="28" height="28">
+      <span>Nautical Handbook</span>
+      <span class="brand-sub">Offline</span>
+    </a>
+
+    <div class="search-wrap" role="search">
+      <label class="skip-link" for="handbook-search">Search the handbook</label>
+      <input id="handbook-search" class="search-input" type="search" placeholder="Search handbook (press /)" autocomplete="off" aria-expanded="false" aria-controls="search-results">
+      <span class="search-hint" aria-hidden="true">/</span>
+      <div id="search-results" class="search-results" role="listbox" aria-label="Search results"></div>
+    </div>
+
+    <div class="topbar-actions">
+      <a class="btn" href="hotkeys.html" title="Printable one-page hotkey reference">Hotkeys</a>
+      <button type="button" id="theme-toggle" class="btn" aria-pressed="false" title="Toggle Light or Twilight theme (shortcut: t)">
+        <span class="theme-label">Light</span>
+      </button>
+      <button type="button" id="print-btn" class="btn" title="Print this page (shortcut: p)">Print</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav id="sidebar" class="sidebar" aria-label="Handbook chapters">
+      <div class="nav-group-label">Chapters</div>
+      <ul class="nav-list">
+        <li><a href="index.html" aria-current="page">Overview &amp; First Hour</a></li>
+        <li><a href="recipes.html">Quick-Start &amp; Practical Recipes</a></li>
+        <li><a href="install.html">Safe UEFI Installation &amp; Encryption</a></li>
+        <li><a href="desktop.html">Desktop, Control Center &amp; Openbox</a></li>
+        <li><a href="development.html">Host, Services &amp; Local Development</a></li>
+        <li><a href="packages-containers.html">Packages, Upgrades, AUR &amp; Docker</a></li>
+        <li><a href="recovery.html">Snapshots, Maintenance &amp; Recovery</a></li>
+        <li><a href="assistant.html">Offline Assistant, Models &amp; Privacy</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting, NVIDIA, LTS &amp; VMs</a></li>
+      </ul>
+      <div class="nav-group-label">Quick Reference</div>
+      <ul class="nav-list">
+        <li><a href="hotkeys.html">Printable One-Page Hotkeys</a></li>
+      </ul>
+      <div class="page-toc" aria-label="On this page">
+        <div class="nav-group-label">On This Page</div>
+        <ul id="page-toc-list"></ul>
+      </div>
+    </nav>
+
+    <main id="main-content" class="content" tabindex="-1">
+      <section class="hero">
+        <p class="hero-kicker">Nautical OS · Arch Linux · Offline Edition</p>
+        <h1>Nautical OS User Handbook</h1>
+        <p>Use this handbook offline. Press <kbd>/</kbd> to search, <kbd>T</kbd> to switch the reader theme or <kbd>P</kbd> to print. Run <code>nautical-handbook --browser</code> to open these pages in your browser.</p>
+      </section>
+
+      <h2 id="first-hour">Your first hour</h2>
+      <p>Start with one system check. You can use the desktop, recovery tools and local documentation before choosing a model.</p>
+
+      <h3>1. Launcher, Terminal &amp; Settings</h3>
+      <ul>
+        <li>Press <kbd>Super</kbd> + <kbd>Space</kbd> to launch apps. Hyprland uses Fuzzel and Openbox uses Rofi.</li>
+        <li>Press <kbd>SUPER</kbd>+<kbd>Return</kbd> or <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> to open Terminal (Kitty).</li>
+        <li>Press <kbd>SUPER</kbd>+<kbd>,</kbd> for <strong>Nautical Control Center</strong> (<code>nautical-settings</code>), <kbd>SUPER</kbd>+<kbd>T</kbd> to toggle Light/Twilight, and <kbd>SUPER</kbd>+<kbd>/</kbd> for shortcuts.</li>
+        <li>Open <code>nautical-ui --welcome</code> for the setup guide, or <code>nautical-ui --tools</code> to launch Host, Settings, Handbook, and Recovery from one window.</li>
+      </ul>
+
+      <h3>2. Read-Only Diagnostics &amp; Host Overview</h3>
+      <p>Check available memory, failed services, storage and maintenance readiness. Run these as your regular user.</p>
+      <pre><code>nautical-host --text              # Or launch Nautical Host from the app menu
+nautical diagnose --quick
+nautical-recovery status
+nautical-recovery maintenance</code></pre>
+
+      <h3>3. Choose No model, Light, Full or a custom GGUF</h3>
+      <p>No server starts at login. Open <strong>Models</strong> in Nautical Assistant to see what's installed.</p>
+      <ul>
+        <li><strong>No model.</strong> Use diagnostics, manual search, notes and measured questions without loading weights. <code>nautical-model status</code> normally shows <code>stopped (no-ai)</code>.</li>
+        <li><strong>Light 3B or Full 7B.</strong> The installer remembers a preference. Download your chosen <a href="assistant.html#profiles-headroom">GGUF model</a> from Hugging Face after login or keep the system offline. The total VRAM targets including the desktop are 8 GiB for Light and 12 GiB for Full. For Light, run these commands individually.
+          <pre><code>nautical-model pull nautical-light-3b --set-default
+nautical-model start custom --name nautical-light-3b --dry-run
+nautical-model start custom --name nautical-light-3b
+nautical-model status</code></pre>
+        </li>
+        <li><strong>Custom GGUF.</strong> Replace the example path with a compatible file you trust. Import keeps the original file in place.
+          <pre><code>nautical-model import /path/to/model.gguf --name my-model --set-default
+nautical-model start custom --cpu
+nautical-model status</code></pre>
+        </li>
+      </ul>
+      <p>In the prepared Light VM, choose <strong>Models → Light</strong>, open <strong>Launch options</strong>, select <strong>GGUF · CPU</strong> and click <strong>Start model</strong>. Wait for <strong>Model ready</strong> before opening <strong>Assistant</strong>. In a terminal, check <code>nautical-model status</code> for <code>health: ready</code>. If startup fails, review the diagnostic. Use <code>nautical-model stop</code> when finished.</p>
+
+      <h3>4. Offline Docs, Memory &amp; Prompt Setup</h3>
+      <p>Try “free space” in <a href="assistant.html#docs-and-changes">Documentation → Quick reference</a>. Built-in topics need no model or indexing. For a tool's own documentation, index a local manual. Read <a href="assistant.html#first-steps-assistant">the four assistant layers</a> and <a href="assistant.html#prompts-preferences">edit your master prompt</a> when ready.</p>
+      <pre><code>nautical docs index tar
+nautical docs search --tool tar -- extract
+nautical prompt init</code></pre>
+      <p>To remember a project, <a href="assistant.html#project-memory">review the folder inventory</a> before saving it. Keep secrets out of notes.</p>
+
+      <h2 id="offline-optin-defaults">Offline &amp; Opt-In Defaults</h2>
+      <p>These features start off. Check your connection separately. NetworkManager can connect an Ethernet cable automatically.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th>Default State</th>
+              <th>How to Opt In</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Local model inference</td>
+              <td>Stopped (No-AI)</td>
+              <td><code>nautical-model start custom</code> or <code>nautical-ui --models</code></td>
+            </tr>
+            <tr>
+              <td>Automatic theme schedule</td>
+              <td>Disabled (stays Light)</td>
+              <td><code>nautical-settings --page appearance</code> (local 24-hour clock)</td>
+            </tr>
+            <tr>
+              <td>Clipboard history</td>
+              <td>Disabled</td>
+              <td><code>nautical-settings --page privacy</code> (session-only or persistent)</td>
+            </tr>
+            <tr>
+              <td>Assistant chat history &amp; wake voice</td>
+              <td>Disabled</td>
+              <td><code>nautical-ui --settings</code> → Privacy</td>
+            </tr>
+            <tr>
+              <td>Rootless user Docker / system Docker</td>
+              <td>Stopped &amp; disabled</td>
+              <td>Start with <code>nautical-workbench docker preflight</code>. See <a href="packages-containers.html#containers-docker">rootless Docker</a>.</td>
+            </tr>
+            <tr>
+              <td>AUR PKGBUILD review</td>
+              <td>Disabled</td>
+              <td><code>nautical-workbench aur opt-in</code> (non-root local TTY)</td>
+            </tr>
+            <tr>
+              <td>Daily quick diagnostics timer</td>
+              <td>Off by default. Enabling it uses CPU, memory and disk in the background.</td>
+              <td><code>systemctl --user enable --now nautical-diagnostics.timer</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="chapters">Chapter Map</h2>
+      <div class="card-grid">
+        <a class="card" href="recipes.html">
+          <span class="badge ok">Start Here</span>
+          <h3>Quick-Start &amp; Practical Recipes</h3>
+          <p>Offline loopback demo, diagnosing with model off, adding/removing signed models, safe undo, and <code>nautical-hardware-check</code>.</p>
+        </a>
+        <a class="card" href="install.html">
+          <h3>1. Safe UEFI Installation</h3>
+          <p>Dedicated empty internal SSD rules (35/80 GiB), no sharing an existing OS disk, SDDM/UEFI boot, and LUKS2.</p>
+        </a>
+        <a class="card" href="desktop.html">
+          <h3>2. Desktop, Control Center &amp; Openbox</h3>
+          <p>Hyprland Lua, <code>nautical-settings</code>, automatic theme schedule, blur strength, clipboard privacy, and Openbox X11.</p>
+        </a>
+        <a class="card" href="development.html">
+          <h3>3. Host, Services &amp; Local Dev</h3>
+          <p>Read-only <code>nautical-host</code> overview, <code>nautical-workbench</code> Python/Rust/Compose starters, and loopback hosting.</p>
+        </a>
+        <a class="card" href="packages-containers.html">
+          <h3>4. Packages, AUR &amp; Docker</h3>
+          <p>Preview <strong>signed Nautical updates</strong>, keep Arch current with <code>pacman -Syu</code> and try rootless Docker.</p>
+        </a>
+        <a class="card" href="recovery.html">
+          <h3>5. Snapshots, Maintenance &amp; Recovery</h3>
+          <p><code>nautical-recovery</code> maintenance &amp; backups, <code>nautical-recovery-check</code> audit, and live <code>nautical-rescue</code>.</p>
+        </a>
+        <a class="card" href="assistant.html">
+          <h3>6. Offline Assistant &amp; Privacy</h3>
+          <p><code>nautical</code>, <code>nautical-ui</code>, <code>nautical-model</code>, <code>nautical-media</code> ISO add-ons, VRAM headroom, and privacy.</p>
+        </a>
+        <a class="card" href="troubleshooting.html">
+          <h3>7. Troubleshooting, NVIDIA, LTS &amp; VMs</h3>
+          <p><code>nautical diagnose</code>, flat GRUB LTS text entry, UEFI boot order, SDDM F1/F2, and VM X11 fallback.</p>
+        </a>
+      </div>
+
+      <nav class="pager" aria-label="Chapter navigation">
+        <span></span>
+        <a href="recipes.html"><small>Next →</small>Quick-Start &amp; Practical Recipes</a>
+      </nav>
+      <p class="footer-note">Nautical OS Offline Handbook · Stored locally at <code>/usr/share/nautical/handbook/</code></p>
+    </main>
+  </div>
+
+  <script src="assets/search-index.js"></script>
+  <script src="assets/handbook.js"></script>
+</body>
+</html>

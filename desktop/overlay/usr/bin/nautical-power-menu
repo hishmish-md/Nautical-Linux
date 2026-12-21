@@ -1,0 +1,85 @@
+#!/usr/bin/env sh
+# Nautical OS — Keyboard-driven session & power menu (Fuzzel on Wayland, Rofi on X11 fallback)
+
+set -eu
+
+lock_label="󰌾  Lock Screen"
+sleep_item="󰒲  Suspend"
+if [ -f /run/systemd/sleep.conf.d/60-nautical-virtio.conf ]; then
+    lock_label="󰌾  Lock Screen · Pause on host"
+    sleep_item=""
+fi
+OPTIONS=$(cat <<EOF
+$lock_label
+󰖔  Toggle Light / Twilight Theme
+${sleep_item:+$sleep_item
+}󰍃  Log Out
+󰜉  Restart
+⏻  Power Off
+EOF
+)
+
+if [ -n "${WAYLAND_DISPLAY:-}" ] && command -v fuzzel >/dev/null 2>&1; then
+    CHOICE="$(printf '%s\n' "$OPTIONS" | fuzzel --dmenu --placeholder='Filter actions' --prompt='✧ Power: ' --width=34 --lines=6)" || exit 0
+elif [ -n "${DISPLAY:-}" ] && command -v rofi >/dev/null 2>&1; then
+    RASI="${XDG_CONFIG_HOME:-$HOME/.config}/nautical/generated/rofi-theme.rasi"
+    if [ -f "$RASI" ]; then
+        CHOICE="$(printf '%s\n' "$OPTIONS" | rofi -dmenu -i -p 'Power' -theme "$RASI")" || exit 0
+    else
+        CHOICE="$(printf '%s\n' "$OPTIONS" | rofi -dmenu -i -p 'Power')" || exit 0
+    fi
+else
+    exit 0
+fi
+
+case "$CHOICE" in
+    "$lock_label")
+        if [ -n "${WAYLAND_DISPLAY:-}" ] && command -v hyprlock >/dev/null 2>&1; then
+            exec hyprlock
+        elif [ -n "${DISPLAY:-}" ] && command -v i3lock >/dev/null 2>&1; then
+            exec i3lock -c 0E1F3A
+        else
+            exec loginctl lock-session
+        fi
+        ;;
+    "󰖔  Toggle Light / Twilight Theme")
+        exec nautical-theme toggle
+        ;;
+    "󰒲  Suspend")
+        [ -n "$sleep_item" ] || exit 0
+        # Do not request sleep until this graphical session reports a lock.
+        session=${XDG_SESSION_ID:-self}
+        command -v loginctl >/dev/null 2>&1 || exit 1
+        if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+            locker=hyprlock
+        else
+            locker=i3lock
+        fi
+        if loginctl lock-session "$session"; then
+            count=0
+            while [ "$count" -lt 40 ]; do
+                if [ "$(loginctl show-session "$session" -p LockedHint --value 2>/dev/null)" = yes ] &&
+                        pgrep -u "$(id -u)" -x "$locker" >/dev/null; then
+                    exec systemctl suspend
+                fi
+                count=$((count + 1))
+                sleep 0.1
+            done
+        fi
+        notify-send "Nautical" "Could not confirm a screen lock. Sleep cancelled." 2>/dev/null || true
+        exit 1
+        ;;
+    "󰍃  Log Out")
+        if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
+            exec hyprctl dispatch 'hl.dsp.exit()'
+        elif command -v openbox >/dev/null 2>&1; then
+            exec openbox --exit
+        fi
+        ;;
+    "󰜉  Restart")
+        exec systemctl reboot
+        ;;
+    "⏻  Power Off")
+        exec systemctl poweroff
+        ;;
+esac

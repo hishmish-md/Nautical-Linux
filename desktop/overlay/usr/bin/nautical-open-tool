@@ -1,0 +1,35 @@
+#!/usr/bin/env sh
+# Nautical OS — Graceful launcher for optional Nautical suite binaries
+# Supports: nautical-handbook, nautical-recovery, nautical-host, nautical-workbench, etc.
+
+set -eu
+
+TOOL="${1:-}"
+[ "$#" = 1 ] || exit 2
+case "$TOOL" in
+    nautical-handbook|nautical-recovery|nautical-host|nautical-workbench) ;;
+    *) echo 'Select a Nautical desktop tool.' >&2; exit 2 ;;
+esac
+
+if [ -x "/usr/bin/$TOOL" ]; then
+    # Keep the read-only status visible when launched from a desktop menu.
+    if [ "$TOOL" = nautical-workbench ]; then
+        if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+            exec /usr/bin/kitty --hold /usr/bin/nautical-workbench status
+        fi
+        exec /usr/bin/xterm -hold -T "Nautical Workbench" -e /usr/bin/nautical-workbench status
+    fi
+    exec "/usr/bin/$TOOL"
+fi
+
+if command -v notify-send >/dev/null 2>&1; then
+    notify-send \
+        -a "Nautical OS" \
+        -i "nautical-os" \
+        "$TOOL unavailable" \
+        "Optional Nautical component '$TOOL' is not installed on this system."
+elif command -v zenity >/dev/null 2>&1; then
+    zenity --info --title="Nautical OS" --text="Optional component '$TOOL' is not installed on this system." >/dev/null 2>&1 || true
+fi
+
+exit 0

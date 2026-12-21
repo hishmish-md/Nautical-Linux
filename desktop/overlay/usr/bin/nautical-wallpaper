@@ -1,0 +1,18 @@
+#!/bin/sh
+# Virtio can render the compositor but reject separate GBM allocations.
+# Use shared memory in guests. Normal desktops use native Hyprpaper.
+set -eu
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}/nautical/generated/hyprpaper.conf"
+if systemd-detect-virt --vm --quiet || ! command -v hyprpaper >/dev/null; then
+    active=$(nautical-theme status 2>/dev/null || echo twilight)
+    case "$active" in light|twilight) ;; *) active=twilight ;; esac
+    for candidate in \
+        "/usr/share/nautical/wallpapers/nautical-$active.jpg" \
+        "/usr/share/nautical/wallpapers/nautical-$active.png" \
+        "${XDG_CACHE_HOME:-$HOME/.cache}/nautical/wallpaper-$active.png" \
+        "/usr/share/nautical/wallpapers/nautical-$active.svg"; do
+        if [ -s "$candidate" ]; then exec swaybg -m fill -i "$candidate"; fi
+    done
+fi
+if [ -r "$cfg" ]; then exec hyprpaper -c "$cfg"; fi
+exec hyprpaper

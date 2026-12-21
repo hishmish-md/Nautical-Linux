@@ -1,0 +1,54 @@
+#!/usr/bin/env sh
+# Nautical OS — privacy-first Wayland clipboard picker (Super + V).
+set -eu
+
+# X11 cannot start our wl-paste watcher or restore items with wl-copy.
+# Never display a persistent Wayland database in the fallback session.
+if [ "${XDG_SESSION_TYPE:-}" = x11 ] || [ -z "${WAYLAND_DISPLAY:-}" ]; then
+    [ -n "${DISPLAY:-}" ] || exit 0
+    exec nautical-settings --page privacy
+fi
+
+for tool in nautical-clipboard-service cliphist wl-copy fuzzel; do
+    command -v "$tool" >/dev/null 2>&1 || exec nautical-settings --page privacy
+done
+
+# Only an explicit boolean enables history. A missing or broken helper
+# must never cause a saved history to appear.
+if ! nautical-clipboard-service status 2>/dev/null | python3 -c '
+import json, sys
+sys.exit(0 if json.load(sys.stdin).get("enabled") is True else 1)
+' 2>/dev/null; then
+    open='Open Nautical Settings to enable history'
+    choice="$(printf '%s\n%s\n' "$open" 'Keep clipboard history off' |
+        fuzzel --dmenu --placeholder='Filter items' --prompt='Clipboard (off): ' --width=52 --lines=2)" || exit 0
+    if [ "$choice" = "$open" ]; then
+        exec nautical-settings --page privacy
+    fi
+    exit 0
+fi
+
+db="$(nautical-clipboard-service db-path 2>/dev/null)" || exec nautical-settings --page privacy
+manage='Manage or clear clipboard history'
+if [ -f "$db" ]; then
+    choice="$({
+        printf '%s\n' "$manage"
+        cliphist -db-path "$db" list 2>/dev/null
+    } | fuzzel --dmenu --placeholder='Filter items' --prompt='Clipboard: ' --width=60 --lines=12)" || exit 0
+else
+    choice="$(printf '%s\n%s\n' "$manage" 'No saved items yet' |
+        fuzzel --dmenu --placeholder='Filter items' --prompt='Clipboard: ' --width=52 --lines=2)" || exit 0
+fi
+
+# Menu commands must match the full line. A copied text snippet can contain
+# any label. Clearing always requires confirmation inside Settings.
+if [ "$choice" = "$manage" ]; then
+    exec nautical-settings --page privacy
+fi
+
+# Only numbered cliphist rows may be decoded. Ignore typed search text.
+[ -f "$db" ] || exit 0
+case "${choice%%[[:space:]]*}" in
+    ''|*[!0-9]*) exit 0 ;;
+esac
+printf '%s\n' "$choice" | cliphist -db-path "$db" decode | wl-copy

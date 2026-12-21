@@ -1,0 +1,86 @@
+# Nautical OS — Deep Space Minimal (Light Daylight Theme)
+# Shared source-of-truth tokens for /usr/bin/nautical-theme
+
+[meta]
+name = "light"
+label = "Nautical Light (Deep Space Minimal)"
+variant = "light"
+gtk_theme = "Adwaita"
+gtk_color_scheme = "prefer-light"
+icon_theme = "Papirus-Light"
+cursor_theme = "Bibata-Modern-Ice"
+cursor_size = 24
+wallpaper = "/usr/share/nautical/wallpapers/first-light.png"
+wallpaper_svg = "/usr/share/nautical/wallpapers/nautical-light.svg"
+
+[typography]
+ui_font = "IBM Plex Sans"
+mono_font = "CaskaydiaCove Nerd Font"
+ui_size = 11
+mono_size = 11
+
+[geometry]
+radius = 10
+radius_sm = 8
+border_width = 2
+gaps_in = 8
+gaps_out = 10
+blur_size = 7
+blur_passes = 3
+
+[colors]
+bg = "#F3F6FA"
+bg_alt = "#E8EFF7"
+surface = "#FFFFFF"
+surface_hover = "#EEF3FA"
+surface_active = "#DFEAFA"
+fg = "#10223D"
+fg_muted = "#415672"
+accent = "#165AAA"
+accent_hover = "#124881"
+accent_soft = "#D5E8FF"
+accent_fg = "#FFFFFF"
+accent_secondary = "#4D91D9"
+border = "#2F70C5"
+border_subtle = "#C3D8EB"
+border_inactive = "#B1CAE4"
+shadow = "#153458"
+success = "#116C62"
+warning = "#8F4B0C"
+danger = "#B5293B"
+info = "#1D63B8"
+
+[glass]
+surface_alpha = 0.84
+bar_alpha = 0.91
+panel_alpha = 0.92
+popup_alpha = 0.93
+terminal_alpha = 0.94
+border_alpha = 0.90
+shadow_alpha = 0.16
+
+[terminal]
+background = "#F5F9FE"
+foreground = "#10223D"
+cursor = "#1D63B8"
+cursor_text = "#FFFFFF"
+selection_bg = "#C8DDF7"
+selection_fg = "#0E1726"
+# Normal ANSI 0-7
+color0 = "#0E1726"
+color1 = "#DC2626"
+color2 = "#0F766E"
+color3 = "#B45309"
+color4 = "#165AAA"
+color5 = "#7C3AED"
+color6 = "#12627F"
+color7 = "#CBD5E1"
+# Bright ANSI 8-15
+color8 = "#64748B"
+color9 = "#EF4444"
+color10 = "#14B8A6"
+color11 = "#F59E0B"
+color12 = "#1B64AB"
+color13 = "#8B5CF6"
+color14 = "#17688F"
+color15 = "#FFFFFF"

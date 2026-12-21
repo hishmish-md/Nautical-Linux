@@ -1,0 +1,21 @@
+# Nautical OS — Per-user desktop visual & privacy settings
+# Managed by nautical-settings (never overwrites unrelated user configs).
+
+[visual]
+animations = true
+transparency = true
+reduced_motion = false
+blur_strength = "balanced"
+
+[theme_schedule]
+enabled = false
+light_time = "07:00"
+twilight_time = "19:00"
+
+[clipboard]
+enabled = false
+mode = "session"
+record_images = false
+
+[input]
+middle_button_scroll = false

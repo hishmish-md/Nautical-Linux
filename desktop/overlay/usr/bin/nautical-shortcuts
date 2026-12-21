@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Show shortcuts for the active desktop or display an explicit TOML file."""
+
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+DEFAULT_SHORTCUTS = Path("/usr/share/nautical/shortcuts.toml")
+
+
+def load_shortcuts(path: Path) -> list[dict[str, str]]:
+    with path.open("rb") as fh:
+        data = tomllib.load(fh)
+    entries = data.get("shortcut", [])
+    return [item for item in entries if isinstance(item, dict)]
+
+
+def format_lines(entries: list[dict[str, str]]) -> list[str]:
+    lines: list[str] = []
+    for item in entries:
+        category = str(item.get("category", "General")).ljust(12)
+        keys = str(item.get("keys", "")).ljust(22)
+        desc = str(item.get("description", ""))
+        lines.append(f"[{category}]  {keys}  {desc}")
+    return lines
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="nautical-shortcuts",
+        description="Display Nautical OS keyboard shortcuts.",
+    )
+    parser.add_argument(
+        "--file",
+        type=Path,
+        help="Use this shortcut list instead of the desktop default.",
+    )
+    parser.add_argument(
+        "--print",
+        dest="print_only",
+        action="store_true",
+        help="Print the selected file to stdout without opening a window.",
+    )
+    args = parser.parse_args(argv)
+
+    # The default file describes Hyprland. Use the four-workspace Openbox
+    # list in Settings on X11. Keep --print and custom files independent.
+    x11 = os.environ.get("XDG_SESSION_TYPE") == "x11" or not os.environ.get("WAYLAND_DISPLAY")
+    if x11 and os.environ.get("DISPLAY") and args.file is None and not args.print_only:
+        settings = shutil.which("nautical-settings")
+        if settings is None:
+            print("Openbox shortcuts require Nautical Settings.", file=sys.stderr)
+            return 1
+        os.execv(settings, [settings, "--page", "hotkeys"])
+
+    source = args.file or DEFAULT_SHORTCUTS
+    if not source.is_file():
+        print(f"nautical-shortcuts: file not found: {source}", file=sys.stderr)
+        return 1
+
+    lines = format_lines(load_shortcuts(source))
+    output = "\n".join(lines) + "\n"
+
+    if args.print_only:
+        sys.stdout.write(output)
+        return 0
+
+    if not x11 and shutil.which("fuzzel"):
+        subprocess.run(
+            [
+                "fuzzel",
+                "--dmenu",
+                "--prompt=✧ Shortcuts: ",
+                "--placeholder=Filter shortcuts",
+                "--width=72",
+                "--lines=16",
+            ],
+            input=output,
+            text=True,
+            check=False,
+        )
+        return 0
+
+    if os.environ.get("DISPLAY") and shutil.which("rofi"):
+        rofi_cmd = ["rofi", "-dmenu", "-i", "-p", "Shortcuts"]
+        rasi = Path(os.environ.get("XDG_CONFIG_HOME") or (Path.home() / ".config")) / "nautical" / "generated" / "rofi-theme.rasi"
+        if rasi.is_file():
+            rofi_cmd.extend(["-theme", str(rasi)])
+        subprocess.run(rofi_cmd, input=output, text=True, check=False)
+        return 0
+
+    sys.stdout.write(output)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

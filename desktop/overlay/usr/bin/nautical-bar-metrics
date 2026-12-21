@@ -1,0 +1,290 @@
+#!/usr/bin/env python3
+"""Compact CPU, RAM, and optional GPU VRAM status readout for Waybar (JSON).
+
+Use ``--watch`` from Waybar to keep one lightweight process running instead of
+respawning Python and nvidia-smi every few seconds.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import time
+
+DEFAULT_INTERVAL_SECS = 3.0
+GPU_POLL_INTERVAL_SECS = 15.0
+
+
+def _read_cpu_times() -> tuple[int, int] | None:
+    try:
+        with open("/proc/stat", "r", encoding="utf-8") as fh:
+            line = fh.readline()
+    except OSError:
+        return None
+    parts = line.split()
+    if len(parts) < 5 or parts[0] != "cpu":
+        return None
+    values = [int(v) for v in parts[1:9]]
+    idle = values[3] + (values[4] if len(values) > 4 else 0)
+    return sum(values), idle
+
+
+def _cpu_from_delta(prev: tuple[int, int], now: tuple[int, int]) -> int:
+    dt = max(now[0] - prev[0], 1)
+    di = max(now[1] - prev[1], 0)
+    return max(0, min(100, int(round((dt - di) * 100.0 / dt))))
+
+
+def cpu_percent() -> int | None:
+    state_dir = Path(os.environ.get("XDG_RUNTIME_DIR", ""))
+    state_file = state_dir / "nautical-bar-cpu.json" if state_dir.is_dir() else None
+    now = _read_cpu_times()
+    if now is None:
+        return None
+    prev: tuple[int, int] | None = None
+    if state_file is not None:
+        try:
+            saved = json.loads(state_file.read_text(encoding="utf-8"))
+            if isinstance(saved, list) and len(saved) == 2:
+                prev = (int(saved[0]), int(saved[1]))
+        except (OSError, ValueError, TypeError):
+            prev = None
+    if prev is None:
+        time.sleep(0.12)
+        prev = now
+        now = _read_cpu_times() or now
+    if state_file is not None:
+        try:
+            state_file.write_text(json.dumps([now[0], now[1]]), encoding="utf-8")
+        except OSError:
+            pass
+    return _cpu_from_delta(prev, now)
+
+
+def memory_gib() -> tuple[float, float] | None:
+    try:
+        with open("/proc/meminfo", "r", encoding="utf-8") as fh:
+            lines = fh.readlines()
+    except OSError:
+        return None
+    info: dict[str, int] = {}
+    for line in lines:
+        key, _, rest = line.partition(":")
+        if key in ("MemTotal", "MemAvailable"):
+            parts = rest.split()
+            if parts and parts[0].isdigit():
+                info[key] = int(parts[0])
+            if len(info) == 2:
+                break
+    if "MemTotal" not in info or "MemAvailable" not in info:
+        return None
+    total_gib = info["MemTotal"] / (1024.0 * 1024.0)
+    used_gib = max(0, info["MemTotal"] - info["MemAvailable"]) / (1024.0 * 1024.0)
+    return used_gib, total_gib
+
+
+def _discover_drm_vram_paths() -> list[tuple[Path, Path]]:
+    pairs: list[tuple[Path, Path]] = []
+    drm_root = Path("/sys/class/drm")
+    if not drm_root.is_dir():
+        return pairs
+    for card in sorted(drm_root.glob("card*/device")):
+        used_p = card / "mem_info_vram_used"
+        total_p = card / "mem_info_vram_total"
+        if used_p.is_file() and total_p.is_file():
+            pairs.append((used_p, total_p))
+    return pairs
+
+
+def gpu_vram_gib(
+    *,
+    nvidia_smi: str | None = None,
+    drm_pairs: list[tuple[Path, Path]] | None = None,
+) -> tuple[float, float] | None:
+    if nvidia_smi:
+        try:
+            proc = subprocess.run(
+                [nvidia_smi, "--query-gpu=memory.used,memory.total", "--format=csv,noheader,nounits"],
+                capture_output=True,
+                text=True,
+                timeout=1.5,
+                check=False,
+            )
+            if proc.returncode == 0 and proc.stdout.strip():
+                first = proc.stdout.strip().splitlines()[0]
+                used_s, total_s = [p.strip() for p in first.split(",")[:2]]
+                return float(used_s) / 1024.0, float(total_s) / 1024.0
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass
+
+    for used_p, total_p in (drm_pairs if drm_pairs is not None else _discover_drm_vram_paths()):
+        try:
+            used_b = int(used_p.read_text(encoding="utf-8").strip())
+            total_b = int(total_p.read_text(encoding="utf-8").strip())
+            if total_b > 0:
+                return used_b / (1024.0 ** 3), total_b / (1024.0 ** 3)
+        except (OSError, ValueError):
+            continue
+    return None
+
+
+def build_payload(
+    cpu: int | None,
+    mem: tuple[float, float] | None,
+    vram: tuple[float, float] | None,
+) -> dict[str, str]:
+    segments: list[str] = []
+    tips: list[str] = []
+    css_class = "normal"
+
+    if cpu is not None:
+        segments.append(f"CPU {cpu}%")
+        tips.append(f"CPU utilization: {cpu}%")
+        if cpu >= 85:
+            css_class = "warning"
+    if mem is not None:
+        used_g, total_g = mem
+        segments.append(f"RAM {used_g:.1f}G")
+        tips.append(f"Memory: {used_g:.1f} / {total_g:.1f} GiB")
+        if total_g > 0 and (used_g / total_g) >= 0.88:
+            css_class = "warning"
+    if vram is not None:
+        v_used, v_total = vram
+        segments.append(f"VRAM {v_used:.1f}G")
+        tips.append(f"GPU VRAM: {v_used:.1f} / {v_total:.1f} GiB")
+        if v_total > 0 and (v_used / v_total) >= 0.90:
+            css_class = "warning"
+
+    return {
+        "text": " · ".join(segments) if segments else "SYS —",
+        "tooltip": "\n".join(tips) if tips else "System telemetry unavailable",
+        "class": css_class,
+    }
+
+
+def _share_watcher():
+    """One sampler per desktop. Extra Waybar outputs stream the same JSON."""
+    import fcntl
+    import socket
+
+    runtime = os.environ.get("XDG_RUNTIME_DIR")
+    if not runtime:
+        return None
+    directory = Path(runtime)
+    info = directory.stat()
+    if not directory.is_absolute() or info.st_uid != os.getuid() or info.st_mode & 0o077:
+        return None
+    path = directory / "nautical-metrics.sock"
+    # Serialize initial connections and takeover after a crashed/closed bar.
+    # A connection refusal means a stale socket, never delete other files.
+    with (directory / "nautical-metrics.lock").open("ab") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
+            try:
+                client.connect(str(path))
+            except FileNotFoundError:
+                pass
+            except ConnectionRefusedError:
+                if not path.is_socket():
+                    raise
+                path.unlink()
+            else:
+                # Replace this interpreter. The initial bar handles all
+                # polling. If that output disappears, Waybar restarts us.
+                os.dup2(client.fileno(), 0)
+                os.execl("/usr/bin/cat", "cat")
+        listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        listener.bind(str(path))
+        listener.listen(16)
+        listener.setblocking(False)
+        return listener
+
+
+def _publish(listener, clients, line):
+    if listener is None:
+        return
+    while len(clients) < 16:
+        try:
+            client, _ = listener.accept()
+        except BlockingIOError:
+            break
+        client.setblocking(False)
+        clients.append(client)
+    for client in clients.copy():
+        try:
+            client.sendall(line.encode("utf-8"))
+        except OSError:
+            # Slow/disconnected bars cannot block the others.
+            clients.remove(client)
+            client.close()
+
+
+def _nvidia_smi():
+    if not Path("/dev/nvidia0").exists():
+        return None
+    # Don't wake a suspended discrete card just to update the bar.
+    states = []
+    for status in Path("/sys/bus/pci/drivers/nvidia").glob("*/power/runtime_status"):
+        try:
+            states.append(status.read_text().strip())
+        except OSError:
+            continue
+    if states and all(state in ("suspended", "suspending") for state in states):
+        return None
+    return shutil.which("nvidia-smi")
+
+
+def _watch_loop(interval: float = DEFAULT_INTERVAL_SECS) -> int:
+    listener = _share_watcher()
+    clients = []
+    drm_pairs = _discover_drm_vram_paths()
+    gpu_cadence = GPU_POLL_INTERVAL_SECS if Path("/dev/nvidia0").exists() else interval
+    prev_cpu = _read_cpu_times()
+    cached_vram: tuple[float, float] | None = None
+    last_gpu_poll = 0.0
+
+    # Emit an initial reading immediately after a short CPU delta.
+    if prev_cpu is not None:
+        time.sleep(0.15)
+    while True:
+        now_cpu = _read_cpu_times()
+        cpu: int | None = None
+        if prev_cpu is not None and now_cpu is not None:
+            cpu = _cpu_from_delta(prev_cpu, now_cpu)
+        prev_cpu = now_cpu
+
+        now_mono = time.monotonic()
+        if last_gpu_poll == 0.0 or (now_mono - last_gpu_poll) >= gpu_cadence:
+            cached_vram = gpu_vram_gib(nvidia_smi=_nvidia_smi(), drm_pairs=drm_pairs)
+            last_gpu_poll = now_mono
+
+        payload = build_payload(cpu, memory_gib(), cached_vram)
+        try:
+            line = json.dumps(payload) + "\n"
+            sys.stdout.write(line)
+            sys.stdout.flush()
+            _publish(listener, clients, line)
+        except BrokenPipeError:
+            return 0
+        time.sleep(interval)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    if "--watch" in args:
+        try:
+            return _watch_loop()
+        except KeyboardInterrupt:
+            return 0
+    nvidia_smi = _nvidia_smi()
+    payload = build_payload(cpu_percent(), memory_gib(), gpu_vram_gib(nvidia_smi=nvidia_smi))
+    print(json.dumps(payload))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' nautical-handbook: file:; style-src 'self' 'unsafe-inline' nautical-handbook: file:; img-src 'self' nautical-handbook: file: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Packages, Upgrades, AUR &amp; Docker — Nautical OS Handbook</title>
+  <link rel="icon" type="image/svg+xml" href="assets/nautical-star.svg">
+  <link rel="stylesheet" href="assets/handbook.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="topbar" role="banner">
+    <button type="button" id="menu-toggle" class="menu-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation menu">☰ Menu</button>
+    <a class="brand" href="index.html">
+      <img src="assets/nautical-star.svg" alt="" width="28" height="28">
+      <span>Nautical Handbook</span>
+      <span class="brand-sub">Offline</span>
+    </a>
+    <div class="search-wrap" role="search">
+      <label class="skip-link" for="handbook-search">Search the handbook</label>
+      <input id="handbook-search" class="search-input" type="search" placeholder="Search handbook (press /)" autocomplete="off" aria-expanded="false" aria-controls="search-results">
+      <span class="search-hint" aria-hidden="true">/</span>
+      <div id="search-results" class="search-results" role="listbox" aria-label="Search results"></div>
+    </div>
+    <div class="topbar-actions">
+      <a class="btn" href="hotkeys.html">Hotkeys</a>
+      <button type="button" id="theme-toggle" class="btn" aria-pressed="false"><span class="theme-label">Light</span></button>
+      <button type="button" id="print-btn" class="btn">Print</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav id="sidebar" class="sidebar" aria-label="Handbook chapters">
+      <div class="nav-group-label">Chapters</div>
+      <ul class="nav-list">
+        <li><a href="index.html">Overview &amp; First Hour</a></li>
+        <li><a href="recipes.html">Quick-Start &amp; Practical Recipes</a></li>
+        <li><a href="install.html">Safe UEFI Installation &amp; Encryption</a></li>
+        <li><a href="desktop.html">Desktop, Control Center &amp; Openbox</a></li>
+        <li><a href="development.html">Host, Services &amp; Local Development</a></li>
+        <li><a href="packages-containers.html" aria-current="page">Packages, Upgrades, AUR &amp; Docker</a></li>
+        <li><a href="recovery.html">Snapshots, Maintenance &amp; Recovery</a></li>
+        <li><a href="assistant.html">Offline Assistant, Models &amp; Privacy</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting, NVIDIA, LTS &amp; VMs</a></li>
+      </ul>
+      <div class="nav-group-label">Quick Reference</div>
+      <ul class="nav-list">
+        <li><a href="hotkeys.html">Printable One-Page Hotkeys</a></li>
+      </ul>
+      <div class="page-toc" aria-label="On this page">
+        <div class="nav-group-label">On This Page</div>
+        <ul id="page-toc-list"></ul>
+      </div>
+    </nav>
+
+    <main id="main-content" class="content" tabindex="-1">
+      <section class="hero">
+        <p class="hero-kicker">Chapter 4 · Software &amp; Containers</p>
+        <h1>Packages, Upgrades, AUR &amp; Docker</h1>
+        <p>Use signed release media for Nautical components. Use a full Arch upgrade for the rest of the system. Back up important files before either operation.</p>
+      </section>
+
+      <h2 id="package-basics">Find installed software</h2>
+      <p>Arch tracks software in packages. These examples inspect Git without installing or removing anything. The repository search uses your last synchronized indexes, which may be old.</p>
+      <pre><code>pacman -Ss git
+pacman -Qi git
+pacman -Ql git
+pacman -Qo /usr/bin/git</code></pre>
+      <p>Use <code>pacman -Q</code> to list installed versions. A model's weights and GPU runtime have their own <a href="assistant.html#nautical-media">Complete media workflow</a>.</p>
+
+      <h2 id="offline-updates">Signed Nautical updates from an ISO</h2>
+      <p>Use a later verified Desktop or Complete image with the same installed component set and signing key. Mount it read-only as ISO9660. This updates existing Nautical packages only. It skips optional additions and refuses downgrades, changed trust or missing dependencies.</p>
+      <ol>
+        <li>In <strong>Nautical Assistant → Tools</strong>, choose <strong>Check for offline updates</strong>. The list shows mounted ISO paths. A listed path still needs verification.</li>
+        <li>Choose <strong>Preview</strong> beside the release. Check the signer against your trusted fingerprint. Review the versions, compressed package size, any cache refresh and the plan code. The app cannot install packages.</li>
+        <li>If the system is current, stop here. Otherwise, make a backup, close other package managers and leave the ISO mounted. Expand <strong>Review in a terminal</strong>.</li>
+      </ol>
+      <p>Replace <code>/mnt/release</code> with the mount root containing the <code>nautical</code> directory. Keep the quotes around paths that contain spaces. Compare the fresh preview with the one you reviewed.</p>
+      <pre><code>nautical-update status
+nautical-update preview --media "/mnt/release"</code></pre>
+      <p>Only when the plan matches, run the following in an interactive terminal.</p>
+      <pre><code>sudo nautical-update apply --media "/mnt/release"</code></pre>
+      <p>Type <code>UPDATE</code>, a space and the exact code shown. After staging and checks, pacman asks separately for package changes. Decline unexpected changes. Repeat the preview to confirm the result.</p>
+      <p>Keep the previous offline repository at the printed path until verified. A failed cache exchange may leave packages current and the cache older. Review <code>nautical-update status</code> and <code>pacman -Dk</code> before retrying. A verified cache-only refresh can finish that step. Older media may lack the required signed indexes. Never bypass a signature error or delete a pacman lock.</p>
+
+      <h2 id="upgrades">Full Arch upgrades with <code>pacman -Syu</code></h2>
+      <p>Arch packages move together. The offline updater leaves Arch mirrors and sync indexes alone. Once online, make an <a href="recovery.html#external-backups">independent backup</a> and review a complete synchronized upgrade.</p>
+      <pre><code>sudo pacman -Syu</code></pre>
+      <p>To install Git while updating, use <code>sudo pacman -Syu git</code>. Avoid refreshing indexes and upgrading one package in isolation. Partial upgrades can break applications and shared libraries.</p>
+      <p>Verify the system clock and keyring if signature checks fail. Stop and investigate the cause. Reboot after kernel or driver updates and check both <code>linux</code> and <code>linux-lts</code>.</p>
+
+      <h2 id="aur">Review an optional AUR recipe</h2>
+      <p>The Arch User Repository contains community build instructions. A <code>PKGBUILD</code> is executable shell code. Prefer official packages when available. Workbench's optional online viewer fetches one recipe without building or installing it.</p>
+      <p>From a local terminal as your normal user, replace <code>package-name</code> with the exact name. Opt out again when finished.</p>
+      <pre><code>nautical-workbench aur opt-in
+nautical-workbench aur review package-name
+nautical-workbench aur opt-out</code></pre>
+      <p>To compare revisions, use <code>nautical-workbench aur review --opt-in --save package-name</code> and read the recipe before confirming a private copy. Later, use <code>nautical-workbench aur diff --opt-in package-name</code> to compare the current recipe with that copy. The comparison covers the PKGBUILD only. A match says nothing about the contents of external sources or patches.</p>
+      <p>Review the exact source, checksums, dependencies, patches and install scripts separately. If anything is unfamiliar, stop. Only run <code>makepkg</code> as an ordinary user in a clean build environment after reviewing all inputs.</p>
+
+      <h2 id="containers-docker">Optional container tools</h2>
+      <p>Nautical ships without Docker, Compose or Podman. These checks are for a rootless Docker setup you installed separately, including its user service. Run each command separately. If the preflight reports missing requirements, resolve those before starting.</p>
+      <pre><code>nautical-workbench docker status
+nautical-workbench docker preflight
+nautical-workbench docker start
+nautical-workbench docker verify</code></pre>
+      <p>These controls use your user service and socket. They leave the system daemon, Docker contexts and group membership unchanged. For a direct Docker command, choose the user socket explicitly.</p>
+      <pre><code>docker --host "unix://$XDG_RUNTIME_DIR/docker.sock" ps</code></pre>
+      <p>When your workloads are finished, run <code>nautical-workbench docker stop</code>. Stopping the service can interrupt running containers. Membership in the system <code>docker</code> group grants root-equivalent control. Keep the Docker socket out of application containers.</p>
+      <p>See the <a href="development.html#tutorial-compose">Compose starter</a> for a local project. An optional Podman installation can also use <code>podman compose</code> with a compatible provider.</p>
+
+      <h2 id="firewall">Check network exposure</h2>
+      <p>Keep development services on <code>127.0.0.1</code>. Review the published ports in each Compose file. A mapping such as <code>127.0.0.1:8080:8080</code> limits that listener to local IPv4.</p>
+      <p>Use <code>nautical-host --text</code> to inspect service state. The presence of <code>ufw</code> or <code>nftables</code> alone cannot establish which traffic is allowed. Review current rules before exposing a service. Changing firewall defaults from a remote session can lock you out.</p>
+
+      <nav class="pager" aria-label="Chapter navigation">
+        <a href="development.html"><small>← Previous</small>Host, Services &amp; Local Development</a>
+        <a href="recovery.html"><small>Next Chapter →</small>Snapshots, Maintenance &amp; Recovery</a>
+      </nav>
+      <p class="footer-note">Nautical OS Offline Handbook · Chapter 4</p>
+    </main>
+  </div>
+
+  <script src="assets/search-index.js"></script>
+  <script src="assets/handbook.js"></script>
+</body>
+</html>

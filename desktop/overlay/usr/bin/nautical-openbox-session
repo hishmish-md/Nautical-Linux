@@ -1,0 +1,29 @@
+#!/usr/bin/env sh
+# Nautical OS — Openbox X11 fallback session entrypoint
+# Provides the Nautical frosted glass & cool-blue atmosphere in low-GPU VMs.
+# Locale (LANG) is inherited from system /etc/locale.conf without override.
+
+set -eu
+
+export XDG_CURRENT_DESKTOP="Openbox"
+export XDG_SESSION_TYPE="x11"
+export XDG_SESSION_DESKTOP="nautical-openbox"
+export GDK_BACKEND="x11"
+export QT_QPA_PLATFORM="xcb"
+export QT_QPA_PLATFORMTHEME="qt6ct"
+
+# Share the selected session with D-Bus and systemd before starting any portal clients.
+dbus-update-activation-environment --systemd DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP QT_QPA_PLATFORM ||
+    systemctl --user import-environment DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP QT_QPA_PLATFORM || true
+
+# Initialize theme files, cached wallpaper PNGs, and live installer shortcut
+if command -v nautical-session-init >/dev/null 2>&1; then
+    nautical-session-init || true
+fi
+
+# Bind the X11 locker to this display, X screensaver and logind sleep events.
+# i3lock releases logind's delay inhibitor when it has acquired the screen.
+if command -v xss-lock >/dev/null 2>&1 && command -v i3lock >/dev/null 2>&1; then
+    xss-lock --transfer-sleep-lock -- i3lock --nofork -c 0E1F3A &
+fi
+exec openbox-session

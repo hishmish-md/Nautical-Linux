@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' nautical-handbook: file:; style-src 'self' 'unsafe-inline' nautical-handbook: file:; img-src 'self' nautical-handbook: file: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>One-Page Hotkey Reference — Nautical OS Handbook</title>
+  <link rel="icon" type="image/svg+xml" href="assets/nautical-star.svg">
+  <link rel="stylesheet" href="assets/handbook.css">
+  <style>
+    .sheet-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.9rem;
+      margin-top: 1rem;
+    }
+    .sheet-card {
+      padding: 0.85rem 1rem;
+      border-radius: 10px;
+      background: var(--surface-solid);
+      border: 1px solid var(--border-inactive);
+      break-inside: avoid;
+    }
+    .sheet-card h2 {
+      margin: 0 0 0.55rem;
+      padding-bottom: 0.25rem;
+      font-size: 1rem;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border-inactive);
+    }
+    .hk-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    .hk-table td {
+      padding: 0.26rem 0.35rem;
+      border-bottom: 1px solid var(--border-inactive);
+    }
+    .hk-table tr:last-child td {
+      border-bottom: none;
+    }
+    .hk-table td:first-child {
+      width: 45%;
+      white-space: nowrap;
+    }
+    .sheet-footer {
+      margin-top: 0.95rem;
+      padding: 0.7rem 0.95rem;
+      border-radius: 10px;
+      background: var(--bg-alt);
+      border: 1px solid var(--border-inactive);
+      font-size: 0.83rem;
+      color: var(--fg-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    @media (max-width: 760px) {
+      .sheet-grid { grid-template-columns: 1fr; }
+    }
+    @media print {
+      @page {
+        size: letter portrait;
+        margin: 0.35in;
+      }
+      body { font-size: 8.3pt; line-height: 1.24; }
+      .hero {
+        padding: 0.4rem 0.6rem;
+        margin-bottom: 0.45rem;
+      }
+      .hero h1 { font-size: 13.5pt; margin-bottom: 0.12rem; }
+      .hero p { font-size: 8.2pt; }
+      .sheet-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.4rem;
+        margin-top: 0.35rem;
+      }
+      .sheet-card {
+        padding: 0.4rem 0.5rem;
+        border-radius: 6px;
+      }
+      .sheet-card h2 { font-size: 9.2pt; margin-bottom: 0.22rem; }
+      .hk-table { font-size: 7.7pt; }
+      .hk-table td { padding: 0.14rem 0.2rem; }
+      kbd { font-size: 7.1pt; padding: 0.03rem 0.24rem; }
+      .sheet-footer {
+        margin-top: 0.4rem;
+        padding: 0.32rem 0.5rem;
+        font-size: 7.5pt;
+      }
+      .footer-note { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="topbar" role="banner">
+    <button type="button" id="menu-toggle" class="menu-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation menu">☰ Menu</button>
+    <a class="brand" href="index.html">
+      <img src="assets/nautical-star.svg" alt="" width="28" height="28">
+      <span>Nautical Handbook</span>
+      <span class="brand-sub">Offline</span>
+    </a>
+    <div class="search-wrap" role="search">
+      <label class="skip-link" for="handbook-search">Search the handbook</label>
+      <input id="handbook-search" class="search-input" type="search" placeholder="Search handbook (press /)" autocomplete="off" aria-expanded="false" aria-controls="search-results">
+      <span class="search-hint" aria-hidden="true">/</span>
+      <div id="search-results" class="search-results" role="listbox" aria-label="Search results"></div>
+    </div>
+    <div class="topbar-actions">
+      <a class="btn" href="index.html">Handbook</a>
+      <button type="button" id="theme-toggle" class="btn" aria-pressed="false"><span class="theme-label">Light</span></button>
+      <button type="button" id="print-btn" class="btn btn-primary">Print One-Page Sheet</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav id="sidebar" class="sidebar" aria-label="Handbook chapters">
+      <div class="nav-group-label">Chapters</div>
+      <ul class="nav-list">
+        <li><a href="index.html">Overview &amp; First Hour</a></li>
+        <li><a href="recipes.html">Quick-Start &amp; Practical Recipes</a></li>
+        <li><a href="install.html">Safe UEFI Installation &amp; Encryption</a></li>
+        <li><a href="desktop.html">Desktop, Control Center &amp; Openbox</a></li>
+        <li><a href="development.html">Host, Services &amp; Local Development</a></li>
+        <li><a href="packages-containers.html">Packages, Upgrades, AUR &amp; Docker</a></li>
+        <li><a href="recovery.html">Snapshots, Maintenance &amp; Recovery</a></li>
+        <li><a href="assistant.html">Offline Assistant, Models &amp; Privacy</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting, NVIDIA, LTS &amp; VMs</a></li>
+      </ul>
+      <div class="nav-group-label">Quick Reference</div>
+      <ul class="nav-list">
+        <li><a href="hotkeys.html" aria-current="page">Printable One-Page Hotkeys</a></li>
+      </ul>
+    </nav>
+
+    <main id="main-content" class="content" tabindex="-1">
+      <section class="hero">
+        <p class="hero-kicker">Nautical OS · Printable One-Page Reference</p>
+        <h1>Canonical Keyboard Shortcuts</h1>
+        <p>All 29 Hyprland bindings from <code>/usr/share/nautical/shortcuts.toml</code> (live search: <code>nautical-shortcuts</code>) plus Nautical UI controls. Press <kbd>p</kbd> to print on one page.</p>
+      </section>
+
+      <div class="sheet-grid">
+        <section class="sheet-card" aria-labelledby="hk-apps">
+          <h2 id="hk-apps">Apps &amp; Launcher</h2>
+          <table class="hk-table">
+            <tbody>
+              <tr><td><kbd>SUPER</kbd> + <kbd>Space</kbd> / <kbd>D</kbd></td><td>Application launcher (Fuzzel)</td></tr>
+              <tr><td><kbd>SUPER</kbd> + <kbd>Return</kbd> / <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd></td><td>Open terminal (Kitty / fallback terminal)</td></tr>
+              <tr><td><kbd>SUPER</kbd> + <kbd>E</kbd></td><td>Open file manager (Thunar)</td></tr>
+              <tr><td><kbd>SUPER</kbd> + <kbd>/</kbd> or <kbd>SUPER</kbd> + <kbd>F1</kbd></td><td>Searchable keyboard shortcuts</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="sheet-card" aria-labelledby="hk-ui">
+          <h2 id="hk-ui">Nautical UI &amp; Settings</h2>
+          <table class="hk-table">
+            <tbody>
+              <tr><td><kbd>SUPER</kbd> + <kbd>A</kbd></td><td>Nautical UI (full window)</td></tr>
+              <tr><td><kbd>SUPER</kbd> + <kbd>S</kbd></td><td>Nautical UI sidebar</td></tr>
+              <tr><td><kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>Space</kbd></td><td>Nautical UI floating panel</td></tr>
+              <tr><td><kbd>SUPER</kbd> + <kbd>,</kbd></td><td>Nautical Control Center (<code>nautical-settings</code>)</td></tr>
+              <tr><td><kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>,</kbd></td><td>Assistant settings in Hyprland</td></tr>
+              <tr><td><kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>D</kbd></td><td>Diagnostics in Hyprland, terminal report in Openbox</td></tr>
+              <tr><td><kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>A</kbd></td><td>Trigger Nautical Voice (global push-to-talk)</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="sheet-card" aria-labelledby="hk-desktop">
+          <h2 id="hk-desktop">Desktop &amp; Session</h2>
+          <table class="hk-table">
+            <tbody>
+              <tr><td><kbd>SUPER</kbd> + <kbd>T</kbd></td><td>Toggle Light / Twilight theme</td></tr>
+              <tr><td><kbd>SUPER</kbd> + <kbd>N</kbd></td><td>Toggle notification center (SwayNC)</td></tr>
+              <tr><td><kbd>SUPER</kbd> + <kbd>V</kbd></td><td>Clipboard history (off by default)</td></tr>
+              <tr><td><kbd>SUPER</kbd> + <kbd>L</kbd></td><td>Lock screen (Hyprlock)</td></tr>
+              <tr><td><kbd>SUPER</kbd> + <kbd>Esc</kbd></td><td>Power and session menu</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="sheet-card" aria-labelledby="hk-screenshots">
+          <h2 id="hk-screenshots">Screenshots &amp; Inside Nautical UI</h2>
+          <table class="hk-table">
+            <tbody>
+              <tr><td><kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> or <kbd>Print</kbd></td><td>Snip a region. Drag to select or press Esc to cancel.</td></tr>
+              <tr><td><kbd>Shift</kbd> + <kbd>Print</kbd></td><td>Screenshot full screen</td></tr>
+              <tr><td><kbd>SUPER</kbd> + <kbd>Print</kbd></td><td>Screenshot active window</td></tr>
+              <tr><td><kbd>Ctrl</kbd> + <kbd>L</kbd> / <kbd>Ctrl</kbd> + <kbd>N</kbd></td><td>Focus prompt / New chat (in Nautical UI)</td></tr>
+              <tr><td><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>V</kbd> (hold)</td><td>In-app push-to-talk local voice (up to 30s; <kbd>Esc</kbd> cancels; Openbox also accepts <kbd>SUPER</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd>)</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="sheet-card" aria-labelledby="hk-windows">
+          <h2 id="hk-windows">Windows</h2>
+          <table class="hk-table">
+            <tbody>
+              <tr><td><kbd>SUPER</kbd> + <kbd>C</kbd></td><td>Close active window</td></tr>
+              <tr><td><kbd>SUPER</kbd> + <kbd>F</kbd></td><td>Toggle fullscreen</td></tr>
+              <tr><td><kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>Toggle floating window</td></tr>
+              <tr><td><kbd>SUPER</kbd> + <kbd>Arrows</kbd></td><td>Move focus (or <kbd>SUPER</kbd>+<kbd>Alt</kbd>+<kbd>H/J/K/L</kbd>)</td></tr>
+              <tr><td><kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>Arrows</kbd></td><td>Move active window</td></tr>
+              <tr><td><kbd>SUPER</kbd> + <kbd>Ctrl</kbd> + <kbd>Arrows</kbd></td><td>Resize active window</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="sheet-card" aria-labelledby="hk-workspaces">
+          <h2 id="hk-workspaces">Workspaces &amp; Recovery</h2>
+          <table class="hk-table">
+            <tbody>
+              <tr><td><kbd>SUPER</kbd> + <kbd>1..9</kbd></td><td>Switch to workspace 1–9</td></tr>
+              <tr><td><kbd>SUPER</kbd> + <kbd>Shift</kbd> + <kbd>1..9</kbd></td><td>Move window to workspace 1–9</td></tr>
+              <tr><td><kbd>SUPER</kbd> + <kbd>Tab</kbd></td><td>Next workspace. Use <kbd>SUPER</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd> for previous.</td></tr>
+              <tr><td><kbd>SUPER</kbd> + <kbd>`</kbd></td><td>Toggle scratchpad workspace</td></tr>
+              <tr><td><kbd>F1</kbd> / <kbd>F2</kbd> (SDDM)</td><td>Switch session (Openbox X11) / user</td></tr>
+              <tr><td><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>F3</kbd></td><td>Switch to text console TTY3</td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <div class="sheet-footer">
+        <span><strong>CLI Essentials:</strong> <code>nautical-handbook</code> · <code>nautical-host --text</code> · <code>nautical diagnose --quick</code> · <code>nautical-recovery maintenance</code> · <code>nautical-model status</code></span>
+        <span><strong>Handbook Keys:</strong> <kbd>/</kbd> Search · <kbd>t</kbd> Theme · <kbd>p</kbd> Print</span>
+      </div>
+
+      <nav class="pager" aria-label="Chapter navigation">
+        <a href="troubleshooting.html"><small>← Previous</small>Troubleshooting, NVIDIA, LTS &amp; VMs</a>
+        <a href="index.html"><small>Back to Start</small>Overview &amp; First-Day Checklist</a>
+      </nav>
+      <p class="footer-note">Nautical OS Offline Handbook · Printable One-Page Hotkey Reference</p>
+    </main>
+  </div>
+
+  <script src="assets/search-index.js"></script>
+  <script src="assets/handbook.js"></script>
+</body>
+</html>

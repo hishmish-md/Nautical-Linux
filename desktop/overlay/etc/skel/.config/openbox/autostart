@@ -1,0 +1,67 @@
+#!/usr/bin/env sh
+# Nautical OS — Openbox X11 fallback autostart
+
+XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
+THEME="$(nautical-theme status 2>/dev/null || echo twilight)"
+WALLPAPER_JPG="/usr/share/nautical/wallpapers/nautical-${THEME}.jpg"
+WALLPAPER_STATIC_PNG="/usr/share/nautical/wallpapers/nautical-${THEME}.png"
+WALLPAPER_PNG="$XDG_CACHE_HOME/nautical/wallpaper-${THEME}.png"
+WALLPAPER_SVG="/usr/share/nautical/wallpapers/nautical-${THEME}.svg"
+WALLPAPER_TARGET=""
+
+# Keep the X11 groups and switch configured by Calamares for SDDM and i3lock.
+
+# Prefer static raster wallpapers; fall back to rendering SVG wallpaper to PNG
+if [ -s "$WALLPAPER_JPG" ]; then
+    WALLPAPER_TARGET="$WALLPAPER_JPG"
+elif [ -s "$WALLPAPER_STATIC_PNG" ]; then
+    WALLPAPER_TARGET="$WALLPAPER_STATIC_PNG"
+else
+    if [ ! -f "$WALLPAPER_PNG" ] && [ -f "$WALLPAPER_SVG" ] && command -v rsvg-convert >/dev/null 2>&1; then
+        mkdir -p "$XDG_CACHE_HOME/nautical"
+        rsvg-convert -w 1920 -h 1080 -o "$WALLPAPER_PNG" "$WALLPAPER_SVG" 2>/dev/null || true
+    fi
+    if [ -s "$WALLPAPER_PNG" ]; then
+        WALLPAPER_TARGET="$WALLPAPER_PNG"
+    fi
+fi
+
+if command -v xcompmgr >/dev/null 2>&1; then xcompmgr -n & fi
+
+# Sane X11 display blanking via xorg-xset
+if command -v xset >/dev/null 2>&1; then
+    xset s 300 300 +dpms 2>/dev/null || true
+fi
+
+# Set Nautical wallpaper
+if [ -n "$WALLPAPER_TARGET" ] && command -v feh >/dev/null 2>&1; then
+    feh --no-fehbg --bg-fill "$WALLPAPER_TARGET" &
+fi
+
+# X11 Polkit authentication agent (polkit-gnome)
+POLKIT_GNOME="/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
+if [ -x "$POLKIT_GNOME" ]; then
+    if ! pgrep -u "$(id -u)" -f "polkit-gnome-authentication-agent-1" >/dev/null 2>&1; then
+        "$POLKIT_GNOME" >/dev/null 2>&1 &
+    fi
+fi
+
+# Top panel matching active Nautical Light / Twilight theme
+# Uses user's hand-edited ~/.config/tint2/tint2rc if customized; otherwise uses live-themed generated tint2rc.
+if command -v tint2 >/dev/null 2>&1; then
+    USER_TINT2="$XDG_CONFIG_HOME/tint2/tint2rc"
+    GEN_TINT2="$XDG_CONFIG_HOME/nautical/generated/tint2rc"
+    if [ -f "$USER_TINT2" ] && ! grep -q "nautical-managed: true" "$USER_TINT2" 2>/dev/null; then
+        tint2 -c "$USER_TINT2" >/dev/null 2>&1 &
+    elif [ -f "$GEN_TINT2" ]; then
+        tint2 -c "$GEN_TINT2" >/dev/null 2>&1 &
+    else
+        tint2 >/dev/null 2>&1 &
+    fi
+fi
+
+# First-login welcome via nautical-ui (silent no-op if nautical-ui is absent)
+if command -v nautical-launch-ui >/dev/null 2>&1; then
+    nautical-launch-ui --welcome-once >/dev/null 2>&1 &
+fi

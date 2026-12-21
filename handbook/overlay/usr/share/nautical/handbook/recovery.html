@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' nautical-handbook: file:; style-src 'self' 'unsafe-inline' nautical-handbook: file:; img-src 'self' nautical-handbook: file: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Snapshots, Maintenance &amp; Recovery — Nautical OS Handbook</title>
+  <link rel="icon" type="image/svg+xml" href="assets/nautical-star.svg">
+  <link rel="stylesheet" href="assets/handbook.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="topbar" role="banner">
+    <button type="button" id="menu-toggle" class="menu-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation menu">☰ Menu</button>
+    <a class="brand" href="index.html">
+      <img src="assets/nautical-star.svg" alt="" width="28" height="28">
+      <span>Nautical Handbook</span>
+      <span class="brand-sub">Offline</span>
+    </a>
+    <div class="search-wrap" role="search">
+      <label class="skip-link" for="handbook-search">Search the handbook</label>
+      <input id="handbook-search" class="search-input" type="search" placeholder="Search handbook (press /)" autocomplete="off" aria-expanded="false" aria-controls="search-results">
+      <span class="search-hint" aria-hidden="true">/</span>
+      <div id="search-results" class="search-results" role="listbox" aria-label="Search results"></div>
+    </div>
+    <div class="topbar-actions">
+      <a class="btn" href="hotkeys.html">Hotkeys</a>
+      <button type="button" id="theme-toggle" class="btn" aria-pressed="false"><span class="theme-label">Light</span></button>
+      <button type="button" id="print-btn" class="btn">Print</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav id="sidebar" class="sidebar" aria-label="Handbook chapters">
+      <div class="nav-group-label">Chapters</div>
+      <ul class="nav-list">
+        <li><a href="index.html">Overview &amp; First Hour</a></li>
+        <li><a href="recipes.html">Quick-Start &amp; Practical Recipes</a></li>
+        <li><a href="install.html">Safe UEFI Installation &amp; Encryption</a></li>
+        <li><a href="desktop.html">Desktop, Control Center &amp; Openbox</a></li>
+        <li><a href="development.html">Host, Services &amp; Local Development</a></li>
+        <li><a href="packages-containers.html">Packages, Upgrades, AUR &amp; Docker</a></li>
+        <li><a href="recovery.html" aria-current="page">Snapshots, Maintenance &amp; Recovery</a></li>
+        <li><a href="assistant.html">Offline Assistant, Models &amp; Privacy</a></li>
+        <li><a href="troubleshooting.html">Troubleshooting, NVIDIA, LTS &amp; VMs</a></li>
+      </ul>
+      <div class="nav-group-label">Quick Reference</div>
+      <ul class="nav-list">
+        <li><a href="hotkeys.html">Printable One-Page Hotkeys</a></li>
+      </ul>
+      <div class="page-toc" aria-label="On this page">
+        <div class="nav-group-label">On This Page</div>
+        <ul id="page-toc-list"></ul>
+      </div>
+    </nav>
+
+    <main id="main-content" class="content" tabindex="-1">
+      <section class="hero">
+        <p class="hero-kicker">Chapter 5 · Data Safety &amp; Recovery</p>
+        <h1>Snapshots, Maintenance &amp; Recovery</h1>
+        <p>Inspect system maintenance read-only, combine Btrfs root snapshots with off-drive <code>rsync</code> backups using <code>nautical-recovery</code>, and understand the live-media audit and one-boot rescue tools.</p>
+      </section>
+
+      <h2 id="snapshots-vs-backups">Snapshots vs. Backups</h2>
+      <figure class="figure">
+        <img src="assets/illustrations/snapshots-vs-backups.svg" alt="Comparison diagram showing Btrfs Snapper snapshots on the same drive for fast rollback versus external rsync backups on separate media for hardware failure protection.">
+        <figcaption>A root snapshot captures the package database. Other subvolumes, boot files and personal data need separate backups.</figcaption>
+      </figure>
+
+      <p>The Btrfs root <code>/@</code> includes <code>/var/lib/pacman/local</code>. Snapshots of this root exclude <code>/@home</code>, <code>/@cache</code>, <code>/@log</code> and <code>/@models</code>. The separate <code>/boot</code> and <code>/boot/efi</code> partitions are also outside those snapshots. Keep an independent copy on another drive.</p>
+
+      <h2 id="snapshot-boot">Try a recovery snapshot</h2>
+      <p>Choose the snapshots submenu in GRUB, select a snapshot and unlock the disk if prompted. The root system runs with a temporary writable layer. Changes there disappear on reboot. Your home directory and separate data mounts remain live, so personal file edits persist. Boot partitions are read-only. Use this session for inspection and backups. Restart into a normal kernel before updating packages. Booting a snapshot does not restore your installation.</p>
+
+      <h2 id="maintenance-status">Read-Only Status &amp; System Maintenance</h2>
+      <p>Open <strong>Nautical Recovery → System Maintenance</strong> or use these commands. Status and maintenance inspect the current state without changing packages, removing locks or editing boot files. Review any unavailable readings before deciding what to do next.</p>
+      <pre><code>nautical-recovery status
+nautical-recovery maintenance
+nautical-recovery maintenance --json
+nautical-recovery checklist</code></pre>
+
+      <h2 id="managing-snapshots">Managing Snapper Root Snapshots</h2>
+      <p>List your root snapshots. Creating a named snapshot asks for administrator authorization. To compare two snapshots, replace <code>10</code> and <code>11</code> with numbers in your own list.</p>
+      <pre><code>nautical-recovery snapshots list
+nautical-recovery snapshots create --name "before-full-update"
+nautical-recovery snapshots diff 10 11</code></pre>
+
+      <h2 id="external-backups">Back up and restore personal files</h2>
+      <p>Keep backup drives disconnected throughout an <a href="install.html#prerequisites">isolated hardware trial</a>. For routine backups on an established system, connect the intended backup drive. Verify its mount and available space before using it. Replace the example destination with the actual mounted folder. This first command previews an rsync backup without copying files.</p>
+      <pre><code>nautical-recovery backup --source ~/Documents --dest "/run/media/$USER/BACKUP"</code></pre>
+      <p>Read the preview. If both paths are correct, repeat the command with <code>--execute</code> at the end. A new time-stamped folder receives the backup. Keep the reported path.</p>
+      <p>For a practice restore, replace <code>/path/to/backup-folder</code> with that folder and choose a file you can recognize from the list. Use a new empty destination path that does not yet exist.</p>
+      <pre><code>nautical-recovery restore list --backup "/path/to/backup-folder"
+nautical-recovery restore preview --backup "/path/to/backup-folder" --select Documents/notes.md --dest ~/Restored-New</code></pre>
+      <p>After review, change <code>restore preview</code> to <code>restore apply</code> in the second command. Check that the restored file opens and matches the original. Restore preserves regular files and empty directories, rejects symlinks and refuses to overwrite existing files.</p>
+
+      <h2 id="offline-root-audit">Inspect an offline installation</h2>
+      <p>If both kernels fail, keep other drives disconnected. Boot the verified USB and choose <strong>Nautical offline rescue (local root console)</strong>. Start with a read-only check. Use an already mounted read-only Nautical root with its boot and EFI partitions mounted beneath it. Substitute the actual root path.</p>
+      <pre><code>nautical-recovery-check --root /mnt/nautical</code></pre>
+      <p>This report checks system identity, the mount table, installed kernel images and modules, GRUB, EFI loaders, encryption configuration and snapshot metadata. It performs no repairs. Missing mounts can look like missing files. A successful audit cannot prove that firmware will boot the system.</p>
+
+      <h2 id="one-boot-rescue">Try a snapshot for one boot</h2>
+      <p>For the project's disposable QA virtual machine, attach only its installed 128 GiB virtio scratch disk and the verified rescue ISO. Disconnect the network and any second-disk fixture. Choose <strong>Nautical offline rescue (local root console)</strong> on the ISO. Before unlocking or mounting anything, run</p>
+      <pre><code>nautical-rescue guide | less</code></pre>
+      <p>Press Space to page forward and <kbd>Q</kbd> to exit. The guide prints manual steps for a matching plain or encrypted test layout. It never unlocks or mounts a disk. Layout alone cannot prove identity. A second disk, active volume or incomplete evidence can stop the guide. Never apply VM device names to physical disks or pipe the instructions into a shell.</p>
+      <ol>
+        <li>Read <code>/usr/share/doc/nautical-rescue/README.md</code> on the live image. Check the guest and backup independently. Follow the read-only mount and audit steps first.</li>
+        <li>Choose a known good numbered local root snapshot and run the guide's <code>nautical-rescue plan</code>. It checks both kernel and module sets, the original layout, account state and at least 8 GiB free. Stop on any mismatch.</li>
+        <li>For diagnosis, finish with the cleanup steps. For recovery, the optional writable stage needs a cleanly shut down, backed-up installation. <code>nautical-rescue clone</code> rechecks the evidence and requires the displayed confirmation. Never boot an incomplete clone.</li>
+        <li>After cleanup and removal of the ISO, follow the printed one-time GRUB instructions for <strong>Nautical Linux LTS - Text recovery</strong>. Expect a writable clone and read-only home. Leave upgrades and maintenance alone. Reboot normally to return to the original root.</li>
+      </ol>
+      <p>The clone remains on the same disk. Boot, EFI and model volumes stay unmounted in the clone. Standard network services are masked. Keep an independent backup.</p>
+
+      <nav class="pager" aria-label="Chapter navigation">
+        <a href="packages-containers.html"><small>← Previous</small>Packages, Upgrades, AUR &amp; Docker</a>
+        <a href="assistant.html"><small>Next Chapter →</small>Offline Assistant, Models &amp; Privacy</a>
+      </nav>
+      <p class="footer-note">Nautical OS Offline Handbook · Chapter 5</p>
+    </main>
+  </div>
+
+  <script src="assets/search-index.js"></script>
+  <script src="assets/handbook.js"></script>
+</body>
+</html>

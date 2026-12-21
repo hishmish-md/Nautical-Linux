@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' nautical-handbook: file:; style-src 'self' 'unsafe-inline' nautical-handbook: file:; img-src 'self' nautical-handbook: file: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Troubleshooting, NVIDIA, LTS &amp; VMs — Nautical OS Handbook</title>
+  <link rel="icon" type="image/svg+xml" href="assets/nautical-star.svg">
+  <link rel="stylesheet" href="assets/handbook.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="topbar" role="banner">
+    <button type="button" id="menu-toggle" class="menu-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation menu">☰ Menu</button>
+    <a class="brand" href="index.html">
+      <img src="assets/nautical-star.svg" alt="" width="28" height="28">
+      <span>Nautical Handbook</span>
+      <span class="brand-sub">Offline</span>
+    </a>
+    <div class="search-wrap" role="search">
+      <label class="skip-link" for="handbook-search">Search the handbook</label>
+      <input id="handbook-search" class="search-input" type="search" placeholder="Search handbook (press /)" autocomplete="off" aria-expanded="false" aria-controls="search-results">
+      <span class="search-hint" aria-hidden="true">/</span>
+      <div id="search-results" class="search-results" role="listbox" aria-label="Search results"></div>
+    </div>
+    <div class="topbar-actions">
+      <a class="btn" href="hotkeys.html">Hotkeys</a>
+      <button type="button" id="theme-toggle" class="btn" aria-pressed="false"><span class="theme-label">Light</span></button>
+      <button type="button" id="print-btn" class="btn">Print</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav id="sidebar" class="sidebar" aria-label="Handbook chapters">
+      <div class="nav-group-label">Chapters</div>
+      <ul class="nav-list">
+        <li><a href="index.html">Overview &amp; First Hour</a></li>
+        <li><a href="recipes.html">Quick-Start &amp; Practical Recipes</a></li>
+        <li><a href="install.html">Safe UEFI Installation &amp; Encryption</a></li>
+        <li><a href="desktop.html">Desktop, Control Center &amp; Openbox</a></li>
+        <li><a href="development.html">Host, Services &amp; Local Development</a></li>
+        <li><a href="packages-containers.html">Packages, Upgrades, AUR &amp; Docker</a></li>
+        <li><a href="recovery.html">Snapshots, Maintenance &amp; Recovery</a></li>
+        <li><a href="assistant.html">Offline Assistant, Models &amp; Privacy</a></li>
+        <li><a href="troubleshooting.html" aria-current="page">Troubleshooting, NVIDIA, LTS &amp; VMs</a></li>
+      </ul>
+      <div class="nav-group-label">Quick Reference</div>
+      <ul class="nav-list">
+        <li><a href="hotkeys.html">Printable One-Page Hotkeys</a></li>
+      </ul>
+      <div class="page-toc" aria-label="On this page">
+        <div class="nav-group-label">On This Page</div>
+        <ul id="page-toc-list"></ul>
+      </div>
+    </nav>
+
+    <main id="main-content" class="content" tabindex="-1">
+      <section class="hero">
+        <p class="hero-kicker">Chapter 7 · Diagnostics &amp; Hardware</p>
+        <h1>Troubleshooting, NVIDIA, LTS, UEFI &amp; VMs</h1>
+        <p>Run read-only diagnostics, use GRUB's Linux LTS and LTS text recovery entries, resolve UEFI boot-order questions, and switch cleanly to the Openbox X11 session in virtual machines.</p>
+      </section>
+
+      <h2 id="diagnostics">Run a diagnosis on demand</h2>
+      <p>Open <strong>Control Center → System tools → Diagnostics</strong> on either desktop. In Hyprland, <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>D</kbd> opens the same page. In Openbox, that shortcut opens a desktop and graphics report in a terminal.</p>
+      <p>You can also run one of the checks below with your current permissions. A missing reading may mean the device or permission is unavailable.</p>
+      <pre><code>nautical diagnose --quick
+nautical diagnose --full
+nautical diagnose --gpu
+nautical diagnose --storage
+nautical diagnose --docker
+nautical diagnose --desktop
+nautical diagnose --boot
+nautical diagnose --security</code></pre>
+      <p>These checks work without a model. For a desktop session summary, use <code>nautical-fallback-diagnostics --print</code>. For maintenance readiness, use <code>nautical-recovery maintenance</code>.</p>
+      <p><strong>Local security</strong> checks selected package files, local permissions and firewall service states. Review unexpected results individually. An active firewall service cannot establish which rules are in effect.</p>
+
+      <h2 id="integrity-readings">Understand package findings</h2>
+      <p>Open <strong>Diagnostics → Local security</strong>. Run the check and expand a package to see the available evidence. The report intentionally leaves out file paths. To see the original results locally, inspect one specific package as your regular user.</p>
+      <pre><code>LC_ALL=C pacman -Qkk -- pacman</code></pre>
+      <ul>
+        <li><strong>Backup file differs.</strong> Pacman tracks local settings separately. Nautical configures its own package source, so <code>/etc/pacman.conf</code> can differ even when zero altered files are reported. Check what changed before accepting it.</li>
+        <li><strong>File metadata differs.</strong> An owner, group, permission or timestamp can differ. For example, a systemd journal directory may belong to the journal group. Verify the intended setting before changing it.</li>
+        <li><strong>Checksum unavailable.</strong> A normal account may lack read access to a protected file such as <code>/etc/sudoers</code>. Its contents remain unverified. Keep the permissions in place.</li>
+        <li><strong>Missing file or checksum mismatch.</strong> Review the package, expected local modifications and transaction history. Compare against an independently trusted package before attempting a repair.</li>
+      </ul>
+      <p>Unavailable services and incomplete readings leave an open question. A report cannot certify a secure system. Keep private output and account details out of shared screenshots and model prompts.</p>
+
+      <h2 id="diagnose-unit">Check a failed system service</h2>
+      <p>Replace <code>cups.service</code> with one exact system unit, including the suffix. The first question reads its state. The second also checks up to 24 accessible journal entries from this boot when local policy allows it. Neither question needs a running model.</p>
+      <pre><code>nautical ask -- "Is cups.service active?"
+nautical ask -- "Why did cups.service fail?"</code></pre>
+      <p>The report groups messages into counts. A missing file and a denied permission call for different checks. Compare the expected path with the installed files or review who owns the path and which account the service runs under. Journal text stays out of the model. This report leaves the service unchanged.</p>
+
+      <h2 id="compare-diagnoses">Compare a saved report with a fresh check</h2>
+      <ol>
+        <li>In <strong>Diagnostics</strong>, select a live mode, choose <strong>Save report locally</strong> and press <strong>Run check</strong>. The terminal equivalent for a quick baseline is <code>nautical diagnose --quick --save</code>. This replaces the one private report.</li>
+        <li>After a change, choose the same mode and <strong>Compare with saved report</strong>, or run <code>nautical diagnose --quick --compare</code>. It gathers a fresh report once and leaves the saved one intact. The app ignores the save and explanation boxes during comparison. <strong>Copy comparison</strong> copies only the displayed summary.</li>
+        <li>Read new and cleared warnings, state changes and skipped checks. A cleared flag may reflect a temporary reading. Recheck the original symptom before concluding it is fixed.</li>
+      </ol>
+      <p>Use the same mode and exactly the same Compose project and service filters both times. If you installed Docker separately, this example targets a local rootless Docker service. Substitute the actual Compose labels.</p>
+      <pre><code>nautical diagnose --docker --project harbor --service web --save
+nautical diagnose --docker --project harbor --service web --compare</code></pre>
+      <p>Use <code>--compare</code> separately from <code>--last</code>, <code>--save</code> and <code>--explain</code>. It never runs a model or makes repairs. To explain the saved report with a running local model, use <code>nautical diagnose --last --explain</code>.</p>
+      <p>The optional daily quick report uses the same saved file. If the baseline is missing, mismatched or replaced by the timer, save a new baseline. Choose only the command you need.</p>
+      <p>This is off by default. A daily run uses CPU, memory and disk in the background and replaces the saved quick report. Enable with <code>systemctl --user enable --now nautical-diagnostics.timer</code>.</p>
+      <p>Disable with <code>systemctl --user disable --now nautical-diagnostics.timer</code>.</p>
+
+      <h2 id="lts-kernel">GRUB Menu: Linux LTS &amp; Text Recovery Entry</h2>
+      <p>Nautical uses a flat GRUB menu (<code>GRUB_DISABLE_SUBMENU=true</code>) with three direct top-level entries:</p>
+      <ol>
+        <li><strong>Current Linux (<code>linux</code>):</strong> Default daily kernel.</li>
+        <li><strong>Linux LTS (<code>linux-lts</code>):</strong> Long-Term Support kernel (paired with <code>nvidia-open-lts</code>). Choose this if a mainline kernel update causes Wi-Fi, GPU, or suspend regressions.</li>
+        <li><strong>Nautical Linux LTS - Text recovery:</strong> Boots <code>linux-lts</code> with basic graphics directly to a regular console login prompt. Sign in with your normal user account (root login is disabled), inspect logs with <code>journalctl -b -1 -p err</code>, or run <code>nautical-recovery status</code>.</li>
+      </ol>
+      <p>If the graphical session freezes while booted, press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F3</kbd> to switch to a text console (TTY3), sign in, and diagnose safely. To return, try <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F2</kbd> or <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F1</kbd>. For live-media snapshot recovery, see <a href="recovery.html#one-boot-rescue">One-Boot Recovery Clone</a> and <code>/usr/share/doc/nautical-rescue/README.md</code>.</p>
+
+      <h2 id="uefi-boot-workaround">Find the dedicated drive in UEFI</h2>
+      <p>Nautical uses <code>grub-install --no-nvram</code> and creates an EFI fallback file. A permanent firmware menu entry may be absent. Remove the installation USB after shutdown, keep original system drives disconnected and use the one-time disk menu.</p>
+      <p>If available, choose <strong>Boot from file</strong> on the Nautical SSD and select <code>EFI/BOOT/BOOTX64.EFI</code>. Firmware behavior varies. Review <a href="install.html#firmware-dualboot">the UEFI checks</a> before attempting recovery. Avoid changing another system's EFI partition or boot entries.</p>
+
+      <h2 id="vm-x11-fallback">VM X11 Session, Openbox &amp; Live Fallback</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Environment</th>
+              <th>Display Stack</th>
+              <th>When to Use</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Live USB Desktop</strong></td>
+              <td>Lightweight X11 / Openbox + Nautical Welcome</td>
+              <td>Start the installer and inspect the live environment. Try basic graphics if the normal entry gives a blank display.</td>
+            </tr>
+            <tr>
+              <td><strong>Installed Hyprland</strong> (default)</td>
+              <td>Wayland + Waybar + Fuzzel + SwayNC</td>
+              <td>Daily desktop on hardware or VMs with working KMS/DRM (<code>/dev/dri/card*</code>).</td>
+            </tr>
+            <tr>
+              <td><strong>Nautical Fallback (Openbox X11)</strong></td>
+              <td>X11 (<code>openbox</code> + <code>tint2</code> + <code>xcompmgr</code>)</td>
+              <td>At SDDM, press <kbd>F1</kbd> to select <strong>Nautical Fallback (Openbox X11)</strong> (and <kbd>F2</kbd> to switch users) in low-GPU VMs without 3D acceleration or when troubleshooting Wayland.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Inside an X11 or VM session where Kitty cannot initialize hardware OpenGL, run <code>nautical-fallback-terminal</code>—it tries software-rendered Kitty (<code>LIBGL_ALWAYS_SOFTWARE=1 kitty</code>) and falls back cleanly to <code>xterm</code>.</p>
+
+      <h2 id="nvidia">Check NVIDIA graphics and model memory</h2>
+      <p>The target includes <code>nvidia-open</code>, <code>nvidia-open-lts</code> and <code>nvidia-utils</code>. Run <code>nautical-hardware-check</code> as your normal desktop user under each installed kernel. Compare the running kernel, driver binding, module versions and available VRAM. A live desktop or a successful driver query alone cannot confirm acceleration.</p>
+      <p>Light targets 8 GiB and Full targets 12 GiB total VRAM, including the desktop. Confirm the active provider with <code>nautical-model status</code>. Close competing workloads or try <code>nautical-model start custom --name nautical-light-3b --cpu</code> with Light installed. See <a href="assistant.html#profiles-headroom">model choices and CPU fallback</a>.</p>
+      <p>If Hyprland returns you to the login screen, press <kbd>F1</kbd> to select <strong>Nautical Fallback (Openbox X11)</strong> and sign in again. If the login screen never appears, boot <strong>Nautical Linux LTS - Text recovery</strong> in GRUB and check <code>systemctl status sddm</code>. If both kernels fail, follow the <a href="recovery.html#offline-root-audit">offline inspection steps</a>.</p>
+      <p>For a new machine, test one monitor first. Check audio, screen sharing and lock behavior before testing an attended suspend with work saved. Native NVIDIA, CUDA, multi-monitor and sleep behavior require physical testing.</p>
+      <p><strong>NVIDIA video decoding.</strong> Check <code>about:support</code> in Firefox, then watch the decoder column of <code>nvidia-smi dmon -s u</code> while playing a supported video. The default desktop leaves the Gecko remote data decoder sandbox enabled. Some drivers may use software decoding. To turn off Nautical’s NVIDIA VA-API settings, create <code>~/.config/nautical/disable-nvidia-vaapi</code> and restart the system. If you upgraded from an earlier preview, check any custom desktop settings that override browser isolation.</p>
+      <p><strong>If sudo rejects your password,</strong> check the active layout before trying again. Use <code>hyprctl devices</code>, <code>groups</code> and <code>faillock</code> to check the keymap, membership in wheel and recent failures. Use your login password. The disk unlock passphrase can be different. If locked out, wait for the configured timeout before retrying.</p>
+
+      <h2 id="audio-network-portals">Audio, Networking &amp; Screen Sharing</h2>
+      <p>The supplied preview and practice VMs have no microphone. Playback requires WSLg audio when the VM starts. Check output and volume in <strong>Control Center → Devices → Sound and microphones</strong>.</p>
+      <pre><code># PipeWire / WirePlumber audio status &amp; unmute
+wpctl status
+wpctl set-mute @DEFAULT_AUDIO_SINK@ 0
+
+# NetworkManager interface &amp; Wi-Fi check
+nmcli device status
+nm-connection-editor
+
+# Hyprland screen-sharing portal status
+systemctl --user status xdg-desktop-portal xdg-desktop-portal-hyprland</code></pre>
+
+      <nav class="pager" aria-label="Chapter navigation">
+        <a href="assistant.html"><small>← Previous</small>Offline Assistant, Models &amp; Privacy</a>
+        <a href="hotkeys.html"><small>Quick Reference →</small>Printable One-Page Hotkeys</a>
+      </nav>
+      <p class="footer-note">Nautical OS Offline Handbook · Chapter 7</p>
+    </main>
+  </div>
+
+  <script src="assets/search-index.js"></script>
+  <script src="assets/handbook.js"></script>
+</body>
+</html>
