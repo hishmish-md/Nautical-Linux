@@ -6,7 +6,7 @@
 
 **An Arch-based desktop with Hyprland, an offline installer and an optional local AI assistant.**
 
-[Polaris 0.1.0](docs/polaris.md) · [Build an ISO](docs/build.md) · [Try in a VM](docs/try.md) · [Screenshots](#screenshots) · [Updates](docs/updates.md)
+[Download Polaris](https://github.com/hishmish-md/Nautical-Linux/releases/tag/v0.1.0-27) ? [Release notes](docs/polaris.md) · [Build an ISO](docs/build.md) · [Try in a VM](docs/try.md) · [Screenshots](#screenshots) · [Updates](docs/updates.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/echo/twilight.png">
@@ -20,7 +20,7 @@
 
 ## Polaris · 0.1.0 Early Access
 
-**Desktop 0.1.0-27** is the Early Access installation candidate. Find signed images and matching source in [GitHub Releases](https://github.com/hishmish-md/Nautical-Linux/releases). Check the build number, verify the signature and assemble the ISO before writing it to USB. GitHub's automatic source archives are not bootable.
+**[Download Desktop 0.1.0-27](https://github.com/hishmish-md/Nautical-Linux/releases/tag/v0.1.0-27)** for x86-64 UEFI. The Windows PowerShell and Linux Bash instructions download all 16 parts, verify the signatures and assemble the bootable ISO. Allow 14 GiB free. GitHub's automatic source archives are not bootable.
 
 - **Desktop** — Switch between Twilight and First Light, tile windows in Hyprland and snip a region with <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd>. Waterfox is the default browser. Install Firefox separately from Arch if you prefer it.
 - **Local tools** — Inspect failed services, storage and memory. Search installed manuals, create a project or open the offline handbook without starting a model.
