@@ -6,7 +6,7 @@
 
 **An Arch-based desktop with Hyprland, an offline installer and an optional local AI assistant.**
 
-[Download Polaris](https://github.com/hishmish-md/Nautical-Linux/releases/tag/v0.1.0-27) ? [Release notes](docs/polaris.md) · [Build an ISO](docs/build.md) · [Try in a VM](docs/try.md) · [Screenshots](#screenshots) · [Updates](docs/updates.md)
+[Download Polaris](https://github.com/hishmish-md/Nautical-Linux/releases/tag/v0.1.0-27) · [Release notes](docs/polaris.md) · [Build an ISO](docs/build.md) · [Try in a VM](docs/try.md) · [Screenshots](#screenshots) · [Updates](docs/updates.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/echo/twilight.png">
