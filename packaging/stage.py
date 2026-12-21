@@ -218,7 +218,7 @@ def main():
         stage(module, dest, compiled, keys, assets, version)
         if module != 'voice':
             put(PROJECT / 'LICENSE', dest / 'usr/share/licenses' / definition['name'] / 'LICENSE')
-            put(PROJECT / 'NOTICE', dest / 'usr/share/licenses' / definition['name'] / 'NOTICE')
+            put(PROJECT / 'NOTICE', dest / 'usr/share/licenses' / definition['name'] / ('NOTICE.Nautical' if module == 'waterfox' else 'NOTICE'))
         for path in dest.rglob('*'):
             if path.is_symlink():
                 raise ValueError(f'Symlink in explicit package staging {path}')
