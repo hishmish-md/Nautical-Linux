@@ -1,14 +1,16 @@
 # Nautical 0.1.0 · Polaris
 
-**Desktop Early Access · x86-64 UEFI · source release**
+**Desktop Early Access · x86-64 UEFI · build 27**
 
 Polaris brings the Polaris Echo star to the login screen, desktop and Fastfetch. Switch from the Twilight starfield to the First Light sail with **Super + T**. Use **Super + Shift + S** to copy a region and save a PNG, or **Esc** to cancel.
 
-The standard profile combines a Hyprland desktop, a second Openbox session, Firefox, Waterfox, development tools and an offline handbook. It includes local diagnostics and English speech tools. Choose No model, Light 3B or Full 7B at install time. The last two choices suggest a separate download. No language model runs on first login.
+The standard profile combines a Hyprland desktop, a second Openbox session, Waterfox, development tools and an offline handbook. It includes local diagnostics and English speech tools. Choose No model, Light 3B or Full 7B at install time. The last two choices suggest a separate download. No language model runs on first login.
 
 ## What you can download
 
-The [GitHub releases](https://github.com/hishmish-md/Nautical-Linux/releases) contain source materials. The installation image remains on hold while matching source archives, notices and distribution terms for the bundled system are reviewed. Neither a source archive nor a package repository is bootable.
+Choose the [Desktop release](https://github.com/hishmish-md/Nautical-Linux/releases) for the desired build. Follow the download instructions on that release. A bootable release includes four numbered parts, the ISO signature and a signed manifest. Use all four parts from the same release. Never flash a single part, a package archive or GitHub's automatic source ZIP.
+
+For a self-build, use the following guide.
 
 Start from the [build guide](build.md) on a separate Arch builder. Use a clean checkout and record the revision, package release number, signing fingerprint and ISO checksum. Arch mirrors change over time. A locally built image has its own key and package versions.
 
@@ -23,7 +25,7 @@ The checklists describe this particular machine. They do not establish support f
 
 ## Changes since the hardware baseline
 
-- The source build keeps the Gecko decoder sandbox enabled by default on NVIDIA. Hardware video decoding may vary. Verify practical playback and decoder activity on your system.
+- The build 27 desktop uses Waterfox and keeps the Gecko decoder sandbox enabled by default on NVIDIA. Hardware video decoding may vary. Verify practical playback and decoder activity on your system.
 - The public tree omits private build history, training workspaces and legacy host launchers. It includes the Desktop build recipes, installer patches, tests and package metadata.
 - The optional [signed update channel](updates.md) is separate from Arch repositories. Self-built systems should use their own trusted signing keys.
 

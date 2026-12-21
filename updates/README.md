@@ -1,8 +1,10 @@
 # Signed Nautical updates
 
-The optional [pacman channel](https://github.com/hishmish-md/Nautical-Linux/releases/tag/pacman-x86_64) is for **official Nautical Desktop 0.1.0-24 installations**. Use it only once the release and all signed assets are available. Source builds have their own signing keys. Keep those systems on their own repositories.
+The optional [pacman channel](https://github.com/hishmish-md/Nautical-Linux/releases/tag/pacman-polaris-x86_64) is for **official Nautical Desktop 0.1.0-24 and 0.1.0-27 installations**. Use it only once the release and all signed assets are available. Source builds have their own signing keys. Keep those systems on their own repositories.
 
-The initial package set contains `nautical-handbook`, `nautical-keyring` and `nautical-recovery`. The baseline matches the versions on build 24, so an initial refresh can report zero Nautical upgrades. The feed leaves the browser, desktop, model runtime and other components on their existing update paths. It adds no scheduled job and downloads no models.
+The initial package set contains `nautical-handbook`, `nautical-keyring` and `nautical-recovery`. The baseline matches the versions on build 27, so an initial refresh can report zero Nautical upgrades. The feed leaves the browser, desktop, model runtime and other components on their existing update paths. It adds no scheduled job and downloads no models.
+
+The previous [build 24 channel](https://github.com/hishmish-md/Nautical-Linux/releases/tag/pacman-x86_64) stays separate. On build 24, enabling Polaris migrates only the original managed repository block after checking the new indexes. This updates the three listed packages. A complete build 27 system requires separate installation.
 
 ## Enable the channel
 
@@ -17,7 +19,7 @@ Review [the setup helper](nautical-online.py). The following Bash commands downl
 ```bash
 (
   set -euo pipefail
-  base=https://github.com/hishmish-md/Nautical-Linux/releases/download/pacman-x86_64
+  base=https://github.com/hishmish-md/Nautical-Linux/releases/download/pacman-polaris-x86_64
   key=/usr/share/pacman/keyrings/nautical.gpg
   printf '%s  %s\n' f946f4cabac913d953c7737c3cab058158ff5dec381903344479e561cb81550e "$key" | sha256sum -c -
   setup=$(mktemp -d)
@@ -27,7 +29,7 @@ Review [the setup helper](nautical-online.py). The following Bash commands downl
       --max-time 45 --max-filesize 65536 -o "$file" "$base/$file"
   done
   gpgv --keyring "$key" --weak-digest SHA1 nautical-online.py.sig nautical-online.py
-  printf '%s  %s\n' 13624b5b3d2ba76fdc3454f9c40084a80cc563cb769dbd968ddb95a22858a248 nautical-online.py | sha256sum -c -
+  printf '%s  %s\n' 280c6cae1a452be4c748e562d03d837a7aaf61b87199d8e9b484a5cbb7364b37 nautical-online.py | sha256sum -c -
   sudo /usr/bin/python -I nautical-online.py enable
   /usr/bin/python -I nautical-online.py status
 )
@@ -50,7 +52,7 @@ The verified helper's `disable` action works offline. You can also run `sudoedit
 # BEGIN Nautical online updates
 [nautical-online]
 SigLevel = Required TrustedOnly
-Server = https://github.com/hishmish-md/Nautical-Linux/releases/download/pacman-x86_64
+Server = https://github.com/hishmish-md/Nautical-Linux/releases/download/pacman-polaris-x86_64
 # END Nautical online updates
 ```
 
@@ -68,14 +70,16 @@ From the repository root, set the following shell variables.
 | `KEYS` | Directory with the matching `nautical.gpg`, `nautical-trusted` and `nautical-revoked` files |
 | `OUT` | A new staging directory with an existing parent |
 | `SOURCES` | Separate directory containing the matching signed source archive and its detached signature |
-| `ROOTFS` | Staged build 24 root with local pacman database and installed-only cache |
+| `REVIEWED` | Absolute path to a three-line SHA-256 manifest from the reviewed build 27 ISO payload |
+| `ROOTFS` | Staged build 27 root with local pacman database and installed-only cache |
 | `PACMAN_CONF` | Staged desktop `etc/pacman.conf` with the original `pacman.d` directory beside it |
 | `SYNC` | Staged desktop `var/lib/pacman/sync` directory containing matching Arch indexes |
 
-Set `GNUPGHOME` only for the signing command. The script creates both indexes with [repo-add](https://man.archlinux.org/man/repo-add.8.en), embeds the existing package signatures, signs the helper and checksum manifest, then verifies each output. It performs no upload.
+Use the installed-only package set extracted from the verified build 27 image. Compare it with the builder output and review all three packages before approving the manifest. Set `GNUPGHOME` only for the signing command. The script creates both indexes with [repo-add](https://man.archlinux.org/man/repo-add.8.en), embeds the existing package signatures, signs the helper and checksum manifest, then verifies each output. It performs no upload.
 
 ```bash
-GNUPGHOME=/secure/release-keyring bash updates/stage-feed.sh "$PACKAGES" "$KEYS/nautical.gpg" "$OUT"
+(cd "$PACKAGES" && sha256sum nautical-{handbook,keyring,recovery}-0.1.0-27-x86_64.pkg.tar.zst) > "$REVIEWED"
+GNUPGHOME=/secure/release-keyring bash updates/stage-feed.sh "$PACKAGES" "$KEYS/nautical.gpg" "$OUT" "$REVIEWED"
 python -IB updates/verify-published.py --local "$OUT" --keyring "$KEYS/nautical.gpg"
 python -IB updates/verify-source.py --local "$SOURCES" --packages "$OUT" --keyring "$KEYS/nautical.gpg"
 ```
@@ -89,13 +93,13 @@ python -IB updates/verify-feed.py "$OUT" "$ROOTFS" "$SYNC" "$KEYS"
 
 ### Corresponding source
 
-The two source assets are `nautical-online-0.1.0-24-source.tar.gz` and its detached `.sig` file. Preserve these separately from the 14-file pacman staging directory. The archive includes the three original PKGBUILDs, text sources, the ASCII-armored public key and rebuild instructions. It reflects the handbook and NVIDIA documentation shipped in build 24. Later source snapshots may describe different desktop defaults.
+The two source assets are `nautical-online-0.1.0-27-source.tar.gz` and its detached `.sig` file. Preserve these separately from the 14-file pacman staging directory. The archive includes the three original PKGBUILDs, text sources, the ASCII-armored public key and rebuild instructions. It reflects the handbook and NVIDIA documentation shipped in build 27. Later source snapshots may describe different desktop defaults.
 
-The independent source test compares all three recipe digests against the signed packages, checks all 47 payload files and permissions and verifies the armored key against the local trust anchor. An extracted source archive is sufficient for local package builds.
+The independent source test compares all three recipe digests against the signed packages, checks all payload files and permissions and verifies the armored key against the local trust anchor. An extracted source archive is sufficient for local package builds.
 
 ### Initial release
 
-Complete source, notices and distribution review before publishing. The three original packages carry the build-time label `LicenseRef-Private`. Accompany them with the owner's approved terms for these exact packages and a link to their matching source. Package signatures establish authenticity only.
+Complete source, notices and distribution review before publishing. Each package must include the Apache-2.0 license and project notice. Include a link to the signed matching source in the release notes.
 
 1. Confirm the [GitHub release policy](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases). A fixed update URL requires replaceable indexes. For immutable releases, use a new tag and a separately reviewed client migration for each revision.
 2. Set `COMMIT` to the reviewed public commit and `NOTES` to the approved release notes file. Run the [GitHub CLI](https://cli.github.com/manual/gh_release_create) command below to create a draft.
@@ -103,7 +107,7 @@ Complete source, notices and distribution review before publishing. The three or
 4. Run both anonymous download tests. The feed check covers seven OpenPGP signatures, all 12 manifest hashes, the exact package bytes and the records in both indexes. The source check independently authenticates the source archive and compares it to the published packages. Run a full upgrade in a disposable test installation before announcing availability.
 
 ```bash
-gh release create pacman-x86_64 "$OUT"/* "$SOURCES"/* \
+gh release create pacman-polaris-x86_64 "$OUT"/* "$SOURCES"/* \
   --repo hishmish-md/Nautical-Linux --target "$COMMIT" --draft --prerelease \
   --title "Nautical package updates · x86_64" --notes-file "$NOTES"
 ```

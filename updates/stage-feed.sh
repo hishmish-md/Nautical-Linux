@@ -4,8 +4,8 @@ set -euo pipefail
 export LC_ALL=C
 umask 077
 
-if (( $# != 3 )); then
-    echo "Usage: GNUPGHOME=/secure/signing bash stage-feed.sh PACKAGES PUBLIC_KEYRING NEW_DIRECTORY" >&2
+if (( $# != 4 )); then
+    echo "Usage: GNUPGHOME=/secure/signing bash stage-feed.sh PACKAGES PUBLIC_KEYRING NEW_DIRECTORY REVIEWED_SHA256SUMS" >&2
     exit 2
 fi
 
@@ -21,18 +21,22 @@ dest=$(realpath -m -- "$3")
 }
 readonly key=6B8C60CC7160056619ED750CE2E11BBAD7624097
 readonly ring_sha=f946f4cabac913d953c7737c3cab058158ff5dec381903344479e561cb81550e
-readonly helper_sha=13624b5b3d2ba76fdc3454f9c40084a80cc563cb769dbd968ddb95a22858a248
+readonly helper_sha=280c6cae1a452be4c748e562d03d837a7aaf61b87199d8e9b484a5cbb7364b37
 [[ $(sha256sum < "$ring") = "$ring_sha  -" ]] || {
     echo "Unexpected public keyring." >&2
     exit 1
 }
 
-# Only reviewed packages belong in this feed. Pin exact names and bytes.
-declare -Ar allow=(
-    [nautical-handbook-0.1.0-24-x86_64.pkg.tar.zst]=388686019d2295ceadf21aaf4269fc5a5ba4eab7cbfa1eeefb7e27622057ee06
-    [nautical-keyring-0.1.0-24-x86_64.pkg.tar.zst]=1822ad8eebc4d0be422843a5a1db6eaa1effc9f4e7bb92aee06032fb64e6767d
-    [nautical-recovery-0.1.0-24-x86_64.pkg.tar.zst]=ad9b1acde04cfe6e62f16d2aec488f1b9446b1e7c0040065e28a4dc88a1cc568
-)
+# Pin the reviewed, signed ISO payload without embedding a future build digest.
+declare -A allow=()
+while read -r hash filename extra; do
+    [[ -z $extra && $hash =~ ^[a-f0-9]{64}$ &&
+       $filename =~ ^nautical-(handbook|keyring|recovery)-0\.1\.0-27-x86_64\.pkg\.tar\.zst$ ]] ||
+        { echo "Unexpected package manifest entry." >&2; exit 1; }
+    [[ ! -v allow[$filename] ]] || exit 1
+    allow[$filename]=$hash
+done < "$4"
+(( ${#allow[@]} == 3 )) || { echo "Expected all three reviewed package hashes." >&2; exit 1; }
 
 verify() {
     local status
@@ -51,6 +55,7 @@ for pkg in "${!allow[@]}"; do
     done
     printf '%s  %s\n' "${allow[$pkg]}" "$pkg" | sha256sum -c -
     verify "$pkg"
+    bsdtar -xOf "$pkg" .PKGINFO | grep -Fx "license = Apache-2.0"
     install -m644 -- "$pkg" "$pkg.sig" output/
 done
 

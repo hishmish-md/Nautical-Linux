@@ -53,7 +53,13 @@ done
 # The live USB is also a diagnostics environment. Verify the actual tools on
 # both filesystems before users need them for display and playback checks.
 for image in "$live" "$root"; do
-    for tool in firefox vulkaninfo vkcube; do
+    unsquashfs -l "$image" | awk '
+        $0 == "squashfs-root/usr/bin/vulkaninfo" { seen=1 }
+        /^squashfs-root\/(usr\/bin\/firefox|usr\/lib\/firefox|etc\/firefox\/policies)(\/|$)/ { bad=1 }
+        /^squashfs-root\/var\/lib\/pacman\/local\/firefox-[0-9]/ { bad=1 }
+        END { exit (!seen || bad) }
+    ' || { echo "Unexpected Firefox files or incomplete listing in $image" >&2; exit 1; }
+    for tool in vulkaninfo vkcube; do
         unsquashfs -ll "$image" "usr/bin/$tool" |
             awk -v file="squashfs-root/usr/bin/$tool" '
                 $NF == file && $1 ~ /^-..x/ && $3 > 0 { found=1 }
@@ -61,7 +67,16 @@ for image in "$live" "$root"; do
             ' || { echo "Missing executable $tool in $image" >&2; exit 1; }
     done
 done
+# Live Welcome renders its own GTK handbook without an external browser.
+for path in handbook_data.py views/handbook_view.py; do
+    unsquashfs -cat "$live" "usr/share/nautical/live/$path" |
+        cmp - "$SRC/live/overlay/usr/share/nautical/live/$path"
+done
 if catalog modules | grep -x waterfox >/dev/null; then
+    for path in mimeapps.list openbox/menu.xml; do
+        unsquashfs -cat "$root" "etc/skel/.config/$path" |
+            cmp - "$SRC/desktop/overlay/etc/skel/.config/$path"
+    done
     unsquashfs -cat "$root" usr/share/applications/waterfox.desktop |
         cmp - "$SRC/packaging/waterfox/usr/share/applications/waterfox.desktop"
     unsquashfs -cat "$root" usr/bin/waterfox | cmp - "$SRC/packaging/waterfox/usr/bin/waterfox"

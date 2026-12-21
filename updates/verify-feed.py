@@ -11,7 +11,7 @@ import tempfile
 import threading
 
 NAMES = ("nautical-handbook", "nautical-keyring", "nautical-recovery")
-VERSION = "0.1.0-24"
+VERSION = "0.1.0-27"
 
 
 def require(ok, what):
@@ -60,10 +60,10 @@ def test(root, args, host):
     shutil.copytree(args.installed / "var/lib/pacman/local", database / "local")
     for name in NAMES:
         current = database / "local" / f"{name}-{VERSION}"
-        prior = current.with_name(f"{name}-0.1.0-23")
+        prior = current.with_name(f"{name}-0.1.0-24")
         current.rename(prior)
         desc = prior / "desc"
-        desc.write_text(desc.read_text().replace(VERSION, "0.1.0-23"))
+        desc.write_text(desc.read_text().replace(VERSION, "0.1.0-24"))
 
     conf = workdir / "pacman.conf"
     conf.write_text(f"""[options]
@@ -95,7 +95,7 @@ Server = {host}/local
         simulated = run(pac + ["-Sup", "--print-format", "%r/%n=%v"])
         for name in NAMES:
             require(f"nautical-online/{name}={VERSION}" in simulated.splitlines(), simulated)
-        print("PASS: a simulated build 23 upgrade selects all three online packages.")
+        print("PASS: a simulated build 24 upgrade selects all three online packages.")
         run(pac + ["-Sw", *NAMES])
         for name in NAMES:
             item = f"{name}-{VERSION}-x86_64.pkg.tar.zst"

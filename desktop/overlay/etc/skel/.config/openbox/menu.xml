@@ -72,8 +72,8 @@
     <item label="File Manager — Thunar (SUPER + E)">
       <action name="Execute"><command>thunar</command></action>
     </item>
-    <item label="Web Browser (Firefox)">
-      <action name="Execute"><command>firefox</command></action>
+    <item label="Web Browser (Waterfox)">
+      <action name="Execute"><command>waterfox</command></action>
     </item>
     <item label="Nautical Control Center (SUPER + ,)">
       <action name="Execute"><command>nautical-settings</command></action>

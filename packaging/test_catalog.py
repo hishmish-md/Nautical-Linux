@@ -38,7 +38,7 @@ class CatalogLines(unittest.TestCase):
         self.assertNotEqual(catalog("missing-profile", "compile").returncode, 0)
         self.assertNotEqual(catalog("desktop-core", "modules", "--complete").returncode, 0)
 
-    def test_waterfox_is_separate_and_firefox_remains_installed(self):
+    def test_waterfox_is_the_only_bundled_browser(self):
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import waterfox
         from catalog import manifest, selected
@@ -46,12 +46,24 @@ class CatalogLines(unittest.TestCase):
             enabled = manifest(profile)
             self.assertIn("nautical-waterfox", enabled["packages"])
             self.assertIn("waterfox", enabled["programs"])
-            self.assertIn("firefox", enabled["requested"])
+            self.assertNotIn("firefox", enabled["requested"])
             self.assertNotIn("waterfox", enabled["requested"])
             self.assertIn(waterfox.VERSION, selected(profile)[0]["waterfox"]["description"])
             without = manifest(profile, omit=("waterfox",))
             self.assertNotIn("nautical-waterfox", without["packages"])
-            self.assertIn("firefox", without["requested"])
+            self.assertNotIn("firefox", without["requested"])
+
+    def test_live_handbook_has_no_external_browser_dependency(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from catalog import ROOT, words
+        live = set()
+        for path in ("config/packages/base.txt", "config/packages/live.txt",
+                     "config/packages/live-extra.txt", "live/packages.txt"):
+            live.update(words(path))
+        self.assertTrue({"gtk4", "python-gobject", "python"} <= live)
+        self.assertFalse({"firefox", "waterfox", "nautical-waterfox"} & live)
+        for path in ("handbook_data.py", "views/handbook_view.py"):
+            self.assertTrue((ROOT / "live/overlay/usr/share/nautical/live" / path).is_file())
 
     def test_corrupt_waterfox_cache_fails_before_extraction(self):
         sys.path.insert(0, str(Path(__file__).resolve().parent))

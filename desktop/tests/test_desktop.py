@@ -345,7 +345,7 @@ class TestNauticalDesktop(unittest.TestCase):
         self.assertNotIn("WantedBy=", service)
         self.assertIn("polkit-gnome", (ROOT / "packages.txt").read_text(encoding="utf-8").splitlines())
 
-    def test_single_notification_daemon_and_nvidia_vaapi_firefox_defaults(self) -> None:
+    def test_single_notification_daemon_and_nvidia_vaapi_defaults(self) -> None:
         pkgs = (ROOT / "packages.txt").read_text(encoding="utf-8").splitlines()
         self.assertNotIn("dunst", pkgs)
         self.assertIn("swaync", pkgs)
@@ -370,18 +370,21 @@ class TestNauticalDesktop(unittest.TestCase):
         wrapper = ROOT.parent / 'packaging/waterfox/usr/bin/waterfox'
         self.assertIn('unset MOZ_DISABLE_RDD_SANDBOX', wrapper.read_text(encoding='utf-8'))
 
-        policies = json.loads((OVERLAY / "etc" / "firefox" / "policies" / "policies.json").read_text(encoding="utf-8"))
-        self.assertEqual(policies["policies"]["OverrideFirstRunPage"], "")
-        self.assertTrue(policies["policies"]["DisableTelemetry"])
-        self.assertTrue(policies["policies"]["DisableFirefoxStudies"])
-        prefs = policies["policies"]["Preferences"]
-        self.assertTrue(prefs["media.ffmpeg.vaapi.enabled"]["Value"])
-        self.assertTrue(prefs["media.rdd-ffmpeg.enabled"]["Value"])
-        self.assertTrue(prefs["media.hardware-video-decoding.force-enabled"]["Value"])
         self.assertIn("nautical.snapshot=1", lua_text)
         self.assertIn("disable-nvidia-vaapi", lua_text)
-        self.assertTrue(prefs["widget.dmabuf.force-enabled"]["Value"])
-        self.assertTrue(prefs["general.autoScroll"]["Value"])
+
+        self.assertFalse((OVERLAY / "etc/firefox/policies/policies.json").exists())
+        menu = (SKEL_CFG / "openbox/menu.xml").read_text(encoding="utf-8")
+        self.assertIn("<command>waterfox</command>", menu)
+        self.assertNotIn("firefox", menu.lower())
+        mime = (SKEL_CFG / "mimeapps.list").read_text(encoding="utf-8").splitlines()
+        desktop = ROOT.parent / "packaging/waterfox/usr/share/applications/waterfox.desktop"
+        types = next(line[9:] for line in desktop.read_text(encoding="utf-8").splitlines()
+                     if line.startswith("MimeType="))
+        for kind in ("text/html", "application/xhtml+xml", "x-scheme-handler/http", "x-scheme-handler/https"):
+            self.assertIn(kind, types.split(";"))
+            self.assertIn(f"{kind}=waterfox.desktop", mime)
+        self.assertFalse(any("firefox" in line.lower() for line in mime))
 
         # BUG-06: Fuzzel must use match-mode=fuzzy, never invalid fuzzy=yes
         fuzzel_ini = (SKEL_CFG / "fuzzel" / "fuzzel.ini").read_text(encoding="utf-8")

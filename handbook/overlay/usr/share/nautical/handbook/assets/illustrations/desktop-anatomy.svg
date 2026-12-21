@@ -37,7 +37,7 @@
   <!-- Middle tiled window: Editor / Browser -->
   <rect x="350" y="60" width="248" height="248" rx="10" fill="#F8FBFF" fill-opacity="0.94" stroke="#CBD5E1" stroke-width="1.5"/>
   <text x="364" y="82" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="#0F172A">Tiled Workspace Window</text>
-  <text x="364" y="102" font-family="Inter, sans-serif" font-size="11" fill="#475569">Neovim, Firefox, or Thunar</text>
+  <text x="364" y="102" font-family="Inter, sans-serif" font-size="11" fill="#475569">Neovim, Waterfox, or Thunar</text>
   <rect x="364" y="116" width="220" height="72" rx="8" fill="#E6F0FA" stroke="#93C5FD"/>
   <text x="376" y="138" font-family="Inter, sans-serif" font-size="11" font-weight="600" fill="#1D4ED8">Launcher: SUPER + Space</text>
   <text x="376" y="156" font-family="Inter, sans-serif" font-size="10.5" fill="#334155">Fuzzel quick app search</text>

@@ -111,6 +111,32 @@ class ClientTests(unittest.TestCase):
             online.configure("enable")
         self.assertFalse(self.urls)
 
+    def test_build_27(self):
+        self.identity = "nautical-identity 0.1.0-27"
+        online.REVISION.write_text("c" * 40)
+        online.configure("enable")
+        self.assertIn(online.BLOCK, online.CONFIG.read_text())
+        online.configure("disable")
+        self.assertEqual(online.CONFIG.read_text(), self.original)
+        online.REVISION.write_text("unversioned")
+        with self.assertRaisesRegex(ValueError, "build 24 or 27"):
+            online.configure("enable")
+
+    def test_migrate_previous(self):
+        old = self.original.replace(online.LOCAL, online.OLD_BLOCK + online.LOCAL)
+        online.CONFIG.write_text(old)
+        online.configure("status")
+        self.assertEqual(online.CONFIG.read_text(), old)
+        self.broken = "nautical-online.db"
+        with self.assertRaises(subprocess.CalledProcessError):
+            online.configure("enable")
+        self.assertEqual(online.CONFIG.read_text(), old)
+        self.broken = None
+        online.configure("enable")
+        self.assertEqual(online.CONFIG.read_text(), old.replace(online.OLD_BLOCK, online.BLOCK))
+        online.configure("disable")
+        self.assertEqual(online.CONFIG.read_text(), self.original)
+
     def test_wrong_build(self):
         self.identity = "nautical-identity 0.1.0-23"
         with self.assertRaisesRegex(ValueError, "build 24"):

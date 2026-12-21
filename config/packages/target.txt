@@ -91,7 +91,6 @@ qt6-multimedia
 qt6-multimedia-ffmpeg
 qt6-wayland
 network-manager-applet
-firefox
 mpv
 imv
 evince

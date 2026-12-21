@@ -65,4 +65,3 @@ papirus-icon-theme
 thunar
 dbus
 dbus-broker-units
-firefox

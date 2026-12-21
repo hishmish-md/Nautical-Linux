@@ -25,7 +25,7 @@ Self-contained, offline HTML user handbook, printable one-page hotkey reference,
 
 ## Native GTK4 + WebKitGTK 6.0 Offline Reader
 
-To avoid launching Firefox's first-run/network tabs on an offline system while preserving Firefox and user settings untouched, `nautical-handbook` prefers `/usr/lib/nautical-handbook/viewer` for the packaged handbook under `/usr/share/nautical/handbook`:
+The installed `nautical-handbook` opens local chapters in `/usr/lib/nautical-handbook/viewer` by default. It reads the packaged handbook under `/usr/share/nautical/handbook` without starting Waterfox. In the live session, open the built-in GTK handbook in Welcome.
 
 - **Fixed Trusted Root & Custom URI Scheme:** Serves only allowlisted static files (`.html`, `.css`, `.js`, `.svg`, `.json`, max 1 MiB) from `/usr/share/nautical/handbook` via `nautical-handbook://local/<path>`. Rejects symlinks (`lstat`/`O_NOFOLLOW`), path traversal, query strings, and all other schemes (`http`, `https`, `file`, `data`, `javascript`, etc.).
 - **Ephemeral & Sandboxed:** Uses `WebKit.NetworkSession.new_ephemeral()` (memory-only, no persistent cookies or cache), preserves the default WebKit sandbox, denies all permission requests (camera, microphone, geolocation, clipboard), cancels downloads, blocks popups/new windows, and disables WebRTC/media streams/file URL access.

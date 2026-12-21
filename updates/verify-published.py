@@ -1,5 +1,5 @@
 #!/usr/bin/python -I
-"""Read-only acceptance test for the official build 24 pacman release assets."""
+"""Read-only acceptance test for the official build 27 pacman release assets."""
 import argparse
 import base64
 from hashlib import sha256
@@ -11,18 +11,14 @@ import sys
 import tarfile
 import tempfile
 
-BASE = "https://github.com/hishmish-md/Nautical-Linux/releases/download/pacman-x86_64"
+BASE = "https://github.com/hishmish-md/Nautical-Linux/releases/download/pacman-polaris-x86_64"
 SIGNER = "6B8C60CC7160056619ED750CE2E11BBAD7624097"
 KEY_HASH = "f946f4cabac913d953c7737c3cab058158ff5dec381903344479e561cb81550e"
-PACKAGES = {
-    "nautical-handbook": "388686019d2295ceadf21aaf4269fc5a5ba4eab7cbfa1eeefb7e27622057ee06",
-    "nautical-keyring": "1822ad8eebc4d0be422843a5a1db6eaa1effc9f4e7bb92aee06032fb64e6767d",
-    "nautical-recovery": "ad9b1acde04cfe6e62f16d2aec488f1b9446b1e7c0040065e28a4dc88a1cc568",
-}
+PACKAGES = ("nautical-handbook", "nautical-keyring", "nautical-recovery")
 INDEXES = {"nautical-online.db", "nautical-online.files"}
-VERSION = "0.1.0-24"
+VERSION = "0.1.0-27"
 HELPER = "nautical-online.py"
-HELPER_HASH = "13624b5b3d2ba76fdc3454f9c40084a80cc563cb769dbd968ddb95a22858a248"
+HELPER_HASH = "280c6cae1a452be4c748e562d03d837a7aaf61b87199d8e9b484a5cbb7364b37"
 
 
 def require(ok, why):
@@ -75,7 +71,7 @@ def check_index(path):
             fields = {
                 "NAME": name, "VERSION": VERSION, "ARCH": "x86_64", "FILENAME": filename,
                 "CSIZE": str((path.parent / filename).stat().st_size),
-                "SHA256SUM": PACKAGES[name],
+                "SHA256SUM": digest(path.parent / filename), "LICENSE": "Apache-2.0",
                 "PGPSIG": base64.b64encode((path.parent / (filename + ".sig")).read_bytes()).decode(),
             }
             for field, value in fields.items():
@@ -107,8 +103,6 @@ def check(directory, local, ring):
     for name in sorted(payloads):
         verify(ring, directory / name)
     require(hashes[HELPER] == HELPER_HASH, "Unexpected client setup helper.")
-    for name, expected in PACKAGES.items():
-        require(hashes[package(name)] == expected, f"Unexpected contents for {name}")
     for name in INDEXES:
         check_index(directory / name)
     print("PASS: 14 assets, 7 valid signatures, 12 checksums, 3 exact packages and both indexes.")

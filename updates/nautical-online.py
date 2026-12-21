@@ -5,6 +5,7 @@ import fcntl
 import hashlib
 import os
 from pathlib import Path
+import re
 import stat
 import subprocess
 import sys
@@ -17,7 +18,8 @@ SOURCE = "3a148f644b42c458408fe708da39e88c9748587a"
 KEYRING = Path("/usr/share/pacman/keyrings/nautical.gpg")
 KEY_HASH = "f946f4cabac913d953c7737c3cab058158ff5dec381903344479e561cb81550e"
 SIGNER = "6B8C60CC7160056619ED750CE2E11BBAD7624097"
-SERVER = "https://github.com/hishmish-md/Nautical-Linux/releases/download/pacman-x86_64"
+SERVER = "https://github.com/hishmish-md/Nautical-Linux/releases/download/pacman-polaris-x86_64"
+PREVIOUS = "https://github.com/hishmish-md/Nautical-Linux/releases/download/pacman-x86_64"
 LOCAL = "Include = /etc/pacman.d/nautical.conf\n"
 BLOCK = (
     "# BEGIN Nautical online updates\n"
@@ -26,6 +28,7 @@ BLOCK = (
     f"Server = {SERVER}\n"
     "# END Nautical online updates\n\n"
 )
+OLD_BLOCK = BLOCK.replace(SERVER, PREVIOUS)
 ENV = {"PATH": "/usr/bin", "LC_ALL": "C"}
 
 
@@ -43,9 +46,11 @@ def installed():
     require("ID=nautical" in RELEASE.read_text().splitlines()
             and os.uname().machine == "x86_64" and not Path("/run/archiso/bootmnt").exists(),
             "Use an installed Nautical x86_64 system.")
-    require(REVISION.read_text().strip() == SOURCE
-            and run("pacman", "-Q", "nautical-identity").strip() == "nautical-identity 0.1.0-24",
-            "This setup helper targets the official Desktop build 24 only.")
+    revision = REVISION.read_text().strip()
+    identity = run("pacman", "-Q", "nautical-identity").strip()
+    require((identity == "nautical-identity 0.1.0-24" and revision == SOURCE)
+            or (identity == "nautical-identity 0.1.0-27" and re.fullmatch("[0-9a-f]{40}", revision)),
+            "This setup helper targets Desktop build 24 or 27 with the official signing key.")
     root = run("findmnt", "--mountpoint", "/", "-no", "FSTYPE,FSROOT,OPTIONS").split()
     require(len(root) == 3 and root[:2] == ["btrfs", "/@"] and "rw" in root[2].split(","),
             "Boot the normal writable Nautical system before enabling updates.")
@@ -68,7 +73,7 @@ def verify():
     print(f"Both indexes verified against {SIGNER}.")
 
 
-def validate(path, enabled):
+def validate(path, enabled, server_url=SERVER):
     def query(*args):
         return run("pacman-conf", "--config", path, *args).splitlines()
     paths = query("-v", "RootDir", "DBPath", "GPGDir", "Architecture")
@@ -78,7 +83,7 @@ def validate(path, enabled):
     expected = ["core", "extra"] + (["nautical-online"] if enabled else []) + ["nautical"]
     require(order == expected, "Custom repository order requires manual review.")
     for repo in expected[2:]:
-        server = SERVER if repo == "nautical-online" else "file:///usr/share/nautical/repo"
+        server = server_url if repo == "nautical-online" else "file:///usr/share/nautical/repo"
         expected_lines = ["Server = " + server, "SigLevel = PackageRequired",
                           "SigLevel = PackageTrustedOnly", "SigLevel = DatabaseRequired",
                           "SigLevel = DatabaseTrustedOnly"]
@@ -89,8 +94,9 @@ def validate(path, enabled):
 def config_text(current, want):
     require(current.splitlines(keepends=True).count(LOCAL) == 1,
             "Review the offline repository include manually.")
-    active = BLOCK + LOCAL in current
-    rest = current.replace(BLOCK + LOCAL, LOCAL, 1)
+    block = OLD_BLOCK if OLD_BLOCK + LOCAL in current else BLOCK
+    active = block + LOCAL in current
+    rest = current.replace(block + LOCAL, LOCAL, 1)
     require("[nautical-online]" not in rest and "# BEGIN Nautical online updates" not in rest,
             "Existing custom repository configuration requires manual review.")
     return active, rest.replace(LOCAL, BLOCK + LOCAL if want else LOCAL, 1)
@@ -109,11 +115,16 @@ def configure(action):
                 and not st.st_mode & 0o022 and st.st_nlink == 1 and not CONFIG.is_symlink(),
                 "The pacman configuration needs manual review.")
         original = old.read()
-        active, updated = config_text(original.decode(), want)
-        validate(CONFIG, active)
+        current = original.decode()
+        active, updated = config_text(current, want)
+        previous = OLD_BLOCK + LOCAL in current
+        validate(CONFIG, active, PREVIOUS if previous else SERVER)
         if want:
             verify()
-        if not change or want == active:
+        if previous and not change:
+            print("The earlier channel is enabled. Use enable to migrate to Polaris.")
+            return
+        if not change or current == updated:
             print("Online updates are " + ("enabled." if active else "disabled."))
             return
         require(not os.listxattr(CONFIG), "Use sudoedit to preserve custom file attributes.")

@@ -20,14 +20,16 @@
 
 ## Polaris · 0.1.0 Early Access
 
-**This release is for builders.** The [GitHub release](https://github.com/hishmish-md/Nautical-Linux/releases) provides source code and build instructions. The bootable image is pending third-party source and redistribution review. GitHub source archives cannot be flashed to a USB drive.
+**Desktop 0.1.0-27** is the Early Access installation candidate. Find signed images and matching source in [GitHub Releases](https://github.com/hishmish-md/Nautical-Linux/releases). Check the build number, verify the signature and assemble the ISO before writing it to USB. GitHub's automatic source archives are not bootable.
 
-- **Desktop** — Switch between Twilight and First Light, tile windows in Hyprland and snip a region with <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd>. The standard profile includes Firefox and Waterfox.
+- **Desktop** — Switch between Twilight and First Light, tile windows in Hyprland and snip a region with <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd>. Waterfox is the default browser. Install Firefox separately from Arch if you prefer it.
 - **Local tools** — Inspect failed services, storage and memory. Search installed manuals, create a project or open the offline handbook without starting a model.
 - **Optional AI** — Choose No model, Light 3B or Full 7B. Language model weights download separately. Start and stop inference yourself.
 - **Recovery** — Boot Linux or Linux LTS, inspect a Btrfs snapshot or use the [rescue console](installer/rescue/README.md).
 
-## Build and try
+## Installation
+
+Read the [download and verification instructions](docs/polaris.md) before using a release image. To build your own ISO, follow these steps.
 
 1. Follow the [build guide](docs/build.md) on a dedicated x86-64 Arch builder. The first build needs Internet access and creates a local signing key.
 2. Verify the resulting Desktop ISO against your builder’s key. Start with a [UEFI virtual machine](docs/try.md), Secure Boot off and a blank virtual disk of at least 35 GiB.
