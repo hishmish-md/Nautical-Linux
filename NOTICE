@@ -1,0 +1,14 @@
+Nautical Desktop 0.1.0 Polaris
+Copyright 2026 Nautical contributors
+
+Nautical-owned code and documentation in this release are licensed under
+the Apache License, Version 2.0. This includes the Nautical-owned code and
+documentation in the original build 24 handbook, keyring and recovery
+packages and their corresponding sources. Their historical package metadata
+predates this grant.
+
+Files with independent licenses retain their existing terms. Calamares
+patches, supplied artwork, photographs, logos, fonts, trademarks, public
+keys, third-party software and separately distributed models are outside
+this grant. See CREDITS.md, LICENSES and the notices in individual packages.
+Nautical is independent of the Arch Linux project.

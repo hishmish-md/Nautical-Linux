@@ -127,6 +127,6 @@ Include your build, hardware, steps to reproduce and expected result. Remove per
 
 ## Licensing
 
-Project licensing is pending owner approval. This staging copy is private. [Credits](CREDITS.md) describe artwork and third-party software. Upstream license terms continue to apply to their respective components.
+Nautical-owned code and documentation are available under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for scope and exceptions. [Credits](CREDITS.md) describe artwork and third-party software. Upstream license terms continue to apply to their respective components.
 
 Nautical is an independent project. It is not affiliated with or endorsed by Arch Linux.

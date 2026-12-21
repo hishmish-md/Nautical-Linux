@@ -5,7 +5,7 @@ pkgver=0.1.0
 pkgrel=1
 pkgdesc='Local service and container status for development and hosting'
 arch=('x86_64')
-license=('LicenseRef-Private')
+license=('Apache-2.0')
 depends=('glibc' 'gcc-libs' 'systemd' 'gtk4>=4.12' 'adwaita-icon-theme')
 makedepends=('cargo' 'make' 'pkgconf')
 optdepends=(
@@ -25,5 +25,7 @@ check() {
 }
 
 package() {
+    install -Dm644 "$startdir/../../LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -Dm644 "$startdir/../../NOTICE" "$pkgdir/usr/share/licenses/$pkgname/NOTICE"
     make -C "$startdir/.." stage DESTDIR="$pkgdir" PREFIX=/usr CARGO_TARGET_DIR="$srcdir/target"
 }

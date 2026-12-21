@@ -58,7 +58,7 @@ Keep the existing `Include = /etc/pacman.d/nautical.conf` line. Run `pacman-conf
 
 ## Maintainers
 
-Use Arch Linux with Bash, Python, curl, GnuPG, pacman, libarchive and bubblewrap. Run tests on a disposable builder. Keep packages, private keys and working directories outside the source checkout. Use LF line endings. The release procedure pins package bytes, the public keyring and the reviewed setup helper. Fresh database timestamps and OpenPGP signatures can differ across runs.
+Use Arch Linux with Bash, Python 3.14 or newer with Zstandard support, curl, GnuPG, pacman, libarchive and bubblewrap. Run tests on a disposable builder. Keep packages, private keys and working directories outside the source checkout. Use LF line endings. The release procedure pins package bytes, the public keyring and the reviewed setup helper. Fresh database timestamps and OpenPGP signatures can differ across runs.
 
 From the repository root, set the following shell variables.
 
@@ -67,6 +67,7 @@ From the repository root, set the following shell variables.
 | `PACKAGES` | Absolute path to the signed installed-only package set, normally `/usr/share/nautical/repo` in the staged desktop root |
 | `KEYS` | Directory with the matching `nautical.gpg`, `nautical-trusted` and `nautical-revoked` files |
 | `OUT` | A new staging directory with an existing parent |
+| `SOURCES` | Separate directory containing the matching signed source archive and its detached signature |
 | `ROOTFS` | Staged build 24 root with local pacman database and installed-only cache |
 | `PACMAN_CONF` | Staged desktop `etc/pacman.conf` with the original `pacman.d` directory beside it |
 | `SYNC` | Staged desktop `var/lib/pacman/sync` directory containing matching Arch indexes |
@@ -76,6 +77,7 @@ Set `GNUPGHOME` only for the signing command. The script creates both indexes wi
 ```bash
 GNUPGHOME=/secure/release-keyring bash updates/stage-feed.sh "$PACKAGES" "$KEYS/nautical.gpg" "$OUT"
 python -IB updates/verify-published.py --local "$OUT" --keyring "$KEYS/nautical.gpg"
+python -IB updates/verify-source.py --local "$SOURCES" --packages "$OUT" --keyring "$KEYS/nautical.gpg"
 ```
 
 Run the following tests as root in a disposable Arch builder without access to the signing key. The first uses copied configuration files and local responses. The second creates a fresh test keyring, simulates older installed versions, verifies downloads over loopback, rejects altered data and performs a package transaction in a temporary root. It checks that the same client accepts the complete installed-only index during a future expansion.
@@ -85,23 +87,30 @@ python -IB updates/verify-client.py "$OUT" "$PACMAN_CONF" "$KEYS/nautical.gpg"
 python -IB updates/verify-feed.py "$OUT" "$ROOTFS" "$SYNC" "$KEYS"
 ```
 
+### Corresponding source
+
+The two source assets are `nautical-online-0.1.0-24-source.tar.gz` and its detached `.sig` file. Preserve these separately from the 14-file pacman staging directory. The archive includes the three original PKGBUILDs, text sources, the ASCII-armored public key and rebuild instructions. It reflects the handbook and NVIDIA documentation shipped in build 24. Later source snapshots may describe different desktop defaults.
+
+The independent source test compares all three recipe digests against the signed packages, checks all 47 payload files and permissions and verifies the armored key against the local trust anchor. An extracted source archive is sufficient for local package builds.
+
 ### Initial release
 
 Complete source, notices and distribution review before publishing. The three original packages carry the build-time label `LicenseRef-Private`. Accompany them with the owner's approved terms for these exact packages and a link to their matching source. Package signatures establish authenticity only.
 
 1. Confirm the [GitHub release policy](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases). A fixed update URL requires replaceable indexes. For immutable releases, use a new tag and a separately reviewed client migration for each revision.
 2. Set `COMMIT` to the reviewed public commit and `NOTES` to the approved release notes file. Run the [GitHub CLI](https://cli.github.com/manual/gh_release_create) command below to create a draft.
-3. Verify the release contains the 14 expected assets. Check that the installer media release remains separate. Publish this draft as a prerelease when approved.
-4. Run the anonymous download test. It checks seven OpenPGP signatures, all 12 manifest hashes, the exact package bytes and the records in both indexes. Run a full upgrade in a disposable test installation before announcing availability.
+3. Verify the release contains 16 assets, comprising 14 feed files and the two source files. Check that the installer media release remains separate. Publish this draft as a prerelease when approved.
+4. Run both anonymous download tests. The feed check covers seven OpenPGP signatures, all 12 manifest hashes, the exact package bytes and the records in both indexes. The source check independently authenticates the source archive and compares it to the published packages. Run a full upgrade in a disposable test installation before announcing availability.
 
 ```bash
-gh release create pacman-x86_64 "$OUT"/* \
+gh release create pacman-x86_64 "$OUT"/* "$SOURCES"/* \
   --repo hishmish-md/Nautical-Linux --target "$COMMIT" --draft --prerelease \
   --title "Nautical package updates · x86_64" --notes-file "$NOTES"
 ```
 
 ```bash
 python -IB updates/verify-published.py --github --keyring "$KEYS/nautical.gpg"
+python -IB updates/verify-source.py --github --keyring "$KEYS/nautical.gpg"
 ```
 
 ### Later releases

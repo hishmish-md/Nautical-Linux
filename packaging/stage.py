@@ -164,6 +164,21 @@ def stage(module, dest, compiled, keys, assets, version):
         raise ValueError(f'Package was empty: {module}')
 
 
+PROJECT_LICENSE = 'Apache-2.0'
+
+
+def package_licenses(name):
+    # Preserve additional terms attached to the packaged assets and wrappers.
+    if name == 'nautical-voice-en':
+        return ('MIT',)
+    extra = {
+        'nautical-waterfox': ('MPL-2.0',),
+        'nautical-art': ('CC-BY-4.0',),
+        'nautical-desktop': ('CC-BY-4.0', 'GPL-3.0-or-later', 'MIT'),
+    }
+    return tuple(dict.fromkeys((PROJECT_LICENSE, *extra.get(name, ()))))
+
+
 def build(directory, name, description, depends, version, release, optdepends=()):
     if not re.fullmatch('[a-z0-9-]+', name) or not re.fullmatch(r'[0-9]+(?:\.[0-9]+)+',version) or not release.isdecimal():
         raise ValueError('Invalid package metadata')
@@ -175,7 +190,7 @@ pkgver={version}
 pkgrel={release}
 pkgdesc={shlex.quote(description)}
 arch=(x86_64)
-license=('LicenseRef-Private')
+license=({shlex.join(package_licenses(name))})
 depends=({shlex.join(depends)}){optdepends_line}
 backup=({shlex.join(backup)})
 options=(!lto !debug !strip)
@@ -183,13 +198,8 @@ package() {{
     cp -a --no-preserve=ownership "$startdir/files/." "$pkgdir/"
 }}
 """
-    if name == 'nautical-voice-en':
-        pkgbuild = pkgbuild.replace("'LicenseRef-Private'", "'MIT'")
-    elif name == 'nautical-waterfox':
-        pkgbuild = pkgbuild.replace("'LicenseRef-Private'", "'MPL-2.0'")
+    if name == 'nautical-waterfox':
         pkgbuild += "url='https://www.waterfox.com/'\nconflicts=('waterfox' 'waterfox-bin')\n"
-    elif name == 'nautical-desktop':
-        pkgbuild = pkgbuild.replace("'LicenseRef-Private'", "'LicenseRef-Private' 'GPL-3.0-or-later' 'MIT'")
     (directory / 'PKGBUILD').write_text(pkgbuild)
     subprocess.run(['makepkg', '--nodeps', '--noconfirm'], cwd=directory, check=True)
 
@@ -206,6 +216,9 @@ def main():
         dest = directory / 'files'
         dest.mkdir(parents=True)
         stage(module, dest, compiled, keys, assets, version)
+        if module != 'voice':
+            put(PROJECT / 'LICENSE', dest / 'usr/share/licenses' / definition['name'] / 'LICENSE')
+            put(PROJECT / 'NOTICE', dest / 'usr/share/licenses' / definition['name'] / 'NOTICE')
         for path in dest.rglob('*'):
             if path.is_symlink():
                 raise ValueError(f'Symlink in explicit package staging {path}')
